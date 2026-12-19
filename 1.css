@@ -1,0 +1,203 @@
+body {
+  font-family: "Inter", Arial, sans-serif;
+  color: #2B2B2B;
+  font-size: 14px;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.derecha {
+  text-align: right;
+}
+
+.encabezado {
+  border-bottom: 1px solid #E4DCDF;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+}
+
+h1 {
+  color: #2B2B2B;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.encabezado p {
+  color: #555555;
+}
+
+.btn-nuevo {
+  display: inline-block;
+  background-color: #E5B04A;
+  color: #2B2B2B;
+  font-weight: 600;
+  padding: 12px 24px;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+
+.dato {
+  background-color: #FFFFFF;
+  border: 1px solid #E4DCDF;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.dato p {
+  margin: 0;
+  color: #555555;
+}
+
+.dato .numero {
+  font-size: 24px;
+  font-weight: 600;
+  color: #2B2B2B;
+}
+
+.numero span {
+  font-size: 12px;
+  font-weight: 400;
+  color: #555555;
+  margin-left: 8px;
+}
+
+.buscador {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #DDD3D7;
+  border-radius: 8px;
+  font-family: inherit;
+}
+
+.ordenar {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.ordenar select {
+  border: none;
+  background-color: transparent;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.filtros {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+}
+
+.filtros li {
+  display: inline-block;
+  margin: 0 6px 8px 0;
+}
+
+.filtro {
+  display: block;
+  padding: 6px 12px;
+  border: 1px solid #DDD3D7;
+  border-radius: 6px;
+  background-color: #FFFFFF;
+}
+
+.activo-filtro {
+  background-color: #8C3A5B;
+  border-color: #8C3A5B;
+  color: #FFFFFF;
+}
+
+.tarjeta {
+  background-color: #FFFFFF;
+  border: 1px solid #E4DCDF;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.tarjeta-arriba {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.codigo {
+  font-size: 11px;
+  color: #555555;
+}
+
+.estado {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+
+.pendiente {
+  background-color: #F3E4EA;
+  color: #8C3A5B;
+}
+
+.aprobado {
+  background-color: #E3F1E7;
+  color: #2E6B45;
+}
+
+.borrador {
+  background-color: #ECEAEB;
+  color: #555555;
+}
+
+.vencido {
+  background-color: #FBE5E7;
+  color: #B0444E;
+}
+
+.tarjeta h2 {
+  color: #2B2B2B;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fecha {
+  font-size: 12px;
+  color: #555555;
+  border-bottom: 1px solid #DDD3D7;
+  padding-bottom: 12px;
+}
+
+.monto {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.paginacion {
+  color: #555555;
+  font-size: 13px;
+  align-items: center;
+}
+
+.deshabilitado {
+  color: #AAAAAA;
+  margin-right: 8px;
+}
+
+.pagina-numero {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.actual {
+  background-color: #F3E4EA;
+  color: #8C3A5B;
+}
+
+.siguiente {
+  color: #8C3A5B;
+  font-weight: 600;
+  margin-left: 8px;
+}

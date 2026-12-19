@@ -1,0 +1,186 @@
+body {
+    font-family: "Inter", sans-serif;
+    color: var(--Dulce-Control-Texto);
+}
+
+.breadcrumb {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.breadcrumb-item.active {
+    color: var(--Dulce-Control-Bordo);
+}
+
+.breadcrumb a {
+    color: var(--Dulce-Control-Gris);
+    text-decoration: none;
+}
+
+.breadcrumb a:hover {
+    color: var(--Dulce-Control-Bordo);
+}
+
+.titulo {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 36px;
+}
+
+.texto-gris {
+    color: var(--Dulce-Control-Gris);
+}
+
+.etiqueta {
+    color: var(--Dulce-Control-Gris);
+    font-size: 13px;
+}
+
+.subtitulo {
+    color: var(--Dulce-Control-Texto);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.dato {
+    font-weight: 600;
+}
+
+.estado {
+    padding: 6px 14px;
+    border-radius: 100px;
+    background: var(--Dulce-Control-Rosado);
+    color: var(--Dulce-Control-Gris);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.pieza {
+    padding: 32px;
+    border: 1px solid var(--Dulce-Control-Borde);
+    border-radius: 16px;
+    background: var(--Dulce-Control-Blanco);
+}
+
+.logo-pieza {
+    display: flex;
+    width: 36px;
+    height: 36px;
+    justify-content: center;
+    align-items: center;
+    border-radius: 8px;
+    background: var(--Dulce-Control-Bordo);
+    color: var(--Dulce-Control-Blanco);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.marca-pieza {
+    color: var(--Dulce-Control-Bordo);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.tipo-doc {
+    color: var(--Dulce-Control-Bordo);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.acento {
+    width: 24px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--Dulce-Control-Dorado);
+}
+
+.titulo-pieza {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 36px;
+}
+
+.titulo-torta {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 28px;
+}
+
+.linea {
+    border-color: var(--Dulce-Control-Borde);
+    opacity: 1;
+}
+
+.precio-final {
+    padding: 20px 24px;
+    border-radius: 12px;
+    background: var(--Dulce-Control-Bordo);
+    color: var(--Dulce-Control-Blanco);
+    font-size: 14px;
+}
+
+.precio {
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.moneda {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.icono {
+    color: var(--Dulce-Control-Bordo);
+}
+
+.validez {
+    color: var(--Dulce-Control-Bordo);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tarjeta {
+    padding: 24px;
+    border: 1px solid var(--Dulce-Control-Borde);
+    border-radius: 16px;
+    background: var(--Dulce-Control-Blanco);
+}
+
+.tarjeta .texto-gris {
+    font-size: 14px;
+}
+
+.titulo-tarjeta {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 28px;
+}
+
+.enlace {
+    color: var(--Dulce-Control-Bordo);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.enlace:hover {
+    text-decoration: underline;
+}
+
+.boton {
+    height: 48px;
+    border: 1px solid var(--Dulce-Control-Bordo);
+    border-radius: 10px;
+    background-color: var(--Dulce-Control-Bordo);
+    color: var(--Dulce-Control-Blanco);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.boton:hover {
+    background-color: var(--Dulce-Control-Rosado);
+    color: var(--Dulce-Control-Bordo);
+}

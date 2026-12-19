@@ -1,0 +1,153 @@
+document.addEventListener("dulce:sesion", async ({detail: db}) => {
+    const status = document.querySelector("#estado");
+    const ingredient = document.querySelector("#ingrediente");
+    const recipe = document.querySelector("#receta");
+    const material = document.querySelector("#material");
+    const list = document.querySelector("#componentes");
+    let ingredients = [];
+    async function load() {
+        const {data,error} = await db.from("ingredientes").select("*").eq("archivado",false).order("nombre");
+        if (error) throw error;
+        ingredients = data;
+        ingredient.elements.existente.replaceChildren(new Option("Nuevo ingrediente",""), ...data.map(i => new Option(i.nombre,i.id)));
+    }
+    ingredient.elements.existente.onchange = () => {
+        const item = ingredients.find(i => i.id === ingredient.elements.existente.value);
+        if (!item) { ingredient.reset(); return; }
+        ingredient.elements.nombre.value = item.nombre;
+        ingredient.elements.unidad.value = item.unidad_base;
+        ingredient.elements.cantidad.value = item.cantidad_presentacion;
+        ingredient.elements.precio.value = item.precio_presentacion;
+    };
+    const $=id=>document.getElementById(id);
+    let fichas=[],actual=null;
+    function show(){
+        const target=$("origen"),item=fichas.find(x=>x.id===$("ficha").value);
+        target.replaceChildren();
+        $("revisar").hidden=!item?.archivado;
+        if(!item)return;
+        const data=item.ficha_origen;
+        if(!data){
+            target.textContent="Disponible para cotizar. La cantidad se expresa según el nombre de la receta.";
+            return;
+        }
+        const intro=document.createElement("p");
+        intro.textContent=data.origen+" · "+(item.archivado?data.motivo:"Lista para cotizar")+". Datos originales de la planilla.";
+        const table=document.createElement("table");
+        table.className="table table-sm";
+        for(const row of [["Ingrediente","Cantidad","Costo original"],...data.filas,...data.totales]){
+            const tr=table.insertRow();
+            for(const value of row.slice(0,3)) tr.insertCell().textContent=value||"—";
+        }
+        target.append(intro,table);
+    }
+    function filter(){
+        const q=$("buscar-ficha").value.trim().toLowerCase();
+        const visible=fichas.filter(x=>x.nombre.toLowerCase().includes(q));
+        $("ficha").replaceChildren(...visible.map(x=>new Option((x.archivado?"Por revisar · ":"Lista · ")+x.nombre,x.id)));
+        show();
+    }
+    async function refresh(){
+        const {data,error}=await db.from("recetas").select("id,nombre,archivado,ficha_origen").order("nombre");
+        if(error){$("conteo").textContent="No se pudo cargar el recetario.";return}
+        fichas=data.filter(x=>!x.archivado||x.ficha_origen);
+        const pending=fichas.filter(x=>x.archivado).length;
+        $("conteo").textContent=(fichas.length-pending)+" listas para cotizar · "+pending+" por revisar";
+        filter();
+    }
+    $("buscar-ficha").oninput=filter;
+    $("ficha").onchange=show;
+    function clearReview(){
+        actual=null;$("costo-lote").textContent="";recipe.reset();list.replaceChildren();$("modo").textContent="Nueva receta";
+        $("nota").textContent="";$("cancelar-ficha").hidden=true;
+    }
+    $("cancelar-ficha").onclick=clearReview;
+    $("revisar").onclick=()=>{
+        const item=fichas.find(x=>x.id===$("ficha").value);
+        if(!item?.archivado||!ingredients.length)return;
+        if((list.children.length||recipe.elements.nombre.value)&&!confirm("¿Reemplazar el formulario sin guardar?"))return;
+        clearReview();actual=item.id;$("cancelar-ficha").hidden=false;
+        $("modo").textContent="Revisar "+item.nombre;
+        $("nota").textContent="Revisá cada ingrediente, su precio y la cantidad del lote completo. Para una subreceta, desglosá sus ingredientes. Al guardar quedará disponible para cotizar.";
+        recipe.elements.nombre.value=item.nombre+" (lote)";
+        for(const row of item.ficha_origen.filas)addRow(row);
+        costPreview();recipe.scrollIntoView();
+    };
+    function costPreview(){
+        if(!actual)return;
+        const ids=new Set();
+        let cents=0;
+        for(const row of list.children){
+            const item=ingredients.find(i=>i.id===row.querySelector("select").value);
+            const qty=row.querySelector("input").valueAsNumber;
+            if(!item||!Number.isFinite(qty)||qty<=0||!(Number(item.precio_presentacion)>0)||ids.has(item.id)){
+                $("costo-lote").textContent="Completá cantidades, elegí insumos con precio y unificá los repetidos.";
+                return;
+            }
+            ids.add(item.id);
+            cents+=Math.round(100*qty*item.precio_presentacion/item.cantidad_presentacion+1e-8);
+        }
+        $("costo-lote").textContent=ids.size?"Costo estimado del lote "+(cents/100).toLocaleString("es-AR",{style:"currency",currency:"ARS"}):"Agregá los ingredientes del lote.";
+    }
+    list.addEventListener("input",costPreview);
+    function addRow(source) {
+        if (!ingredients.length) { status.textContent = "Cargá un ingrediente primero."; return; }
+        const row = document.createElement("div");
+        const select = document.createElement("select");
+        select.setAttribute("aria-label","Ingrediente");
+        select.append(...ingredients.map(i=>new Option(i.nombre+" ("+i.unidad_base+")",i.id)));
+        const qty=document.createElement("input");
+        Object.assign(qty,{type:"number",step:"0.000001",min:"0.000001",required:true,placeholder:"Cantidad base"});
+        qty.setAttribute("aria-label","Cantidad en la unidad indicada");
+        const remove=document.createElement("button");
+        remove.type="button"; remove.textContent="Quitar"; remove.onclick=()=>{row.remove();costPreview();};
+        if(Array.isArray(source)){
+            const [name,q,c,key]=source;
+            const label=document.createElement("span");label.style.flexBasis="100%";
+            label.textContent=(name||"Sin nombre")+" · cantidad original "+(q||"pendiente")+" · costo "+(c||"pendiente");
+            row.append(label);
+            const match=ingredients.find(x=>x.clave===key);
+            select.prepend(new Option("Elegir ingrediente",""));select.required=true;
+            select.value=match?.id||"";
+            if(/^[0-9]+(,[0-9]+)?$/.test(q)&&match)qty.value=q.replace(",",".");
+        }
+        row.append(select,qty,remove); list.append(row);costPreview();
+    }
+    document.querySelector("#agregar").onclick=addRow;
+    for (const form of [ingredient,recipe,material]) form.onsubmit=async event=>{
+        event.preventDefault();
+        const button=event.submitter;
+        button.disabled=true;
+        try {
+            const values=Object.fromEntries(new FormData(form));
+            let result;
+            if(form===ingredient){
+                const kg=values.unidad==="kg", liters=values.unidad==="l";
+                const fields={nombre:values.nombre.trim(),unidad_base:kg?"g":liters?"ml":values.unidad,
+                    cantidad_presentacion:(Number(values.cantidad)*(kg||liters?1000:1)).toFixed(6),precio_presentacion:values.precio};
+                result=values.existente ? await db.from("ingredientes").update(fields).eq("id",values.existente).select("id").single()
+                    : await db.from("ingredientes").insert({...fields,clave:crypto.randomUUID()});
+            } else if(form===recipe){
+                const lines=Array.from(list.children,row=>({id:row.querySelector("select").value,cantidad:row.querySelector("input").value}));
+                if(!lines.length) throw Error("Agregá al menos un ingrediente.");
+                if(actual && !confirm("¿Confirmás los ingredientes y el costo por lote para habilitar esta receta?"))return;
+                result=actual ? await db.rpc("activar_ficha",{ficha:actual,titulo:values.nombre.trim(),componentes:lines}) : await db.rpc("crear_receta",{nombre_receta:values.nombre.trim(),ingredientes:lines});
+            } else {
+                result=await db.from("materiales").insert({nombre:values.nombre.trim(),unidad:values.unidad.trim(),precio_unitario:values.precio});
+            }
+            if(result.error) throw Error("No se pudo guardar. Revisá los datos y la conexión.");
+            form.reset(); if(form===recipe){clearReview();await refresh();}
+            if(form===ingredient){
+                await load();
+                for(const select of list.querySelectorAll("select")){
+                    const previous=select.value;
+                    select.replaceChildren(new Option("Elegir ingrediente",""),...ingredients.map(i=>new Option(i.nombre+" ("+i.unidad_base+")",i.id)));
+                    select.value=previous;
+                }
+                costPreview();
+            }
+            status.textContent="Guardado.";
+        } catch(error){status.textContent=error.message;} finally {button.disabled=false;}
+    };
+    try {await load();await refresh();} catch {status.textContent="No se pudieron cargar los ingredientes.";}
+});

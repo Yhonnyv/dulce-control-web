@@ -1,0 +1,1 @@
+window.DULCE_CONFIG={projectUrl:"https://aadzihrjnobozuhlndxy.supabase.co",publishableKey:"sb_publishable_6enRgG1KiS69wmnw8f4kbg_-1baIK4t"};

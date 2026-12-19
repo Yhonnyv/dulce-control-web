@@ -1,0 +1,208 @@
+document.addEventListener("dulce:sesion", async ({detail: db}) => {
+    const $ = selector => document.querySelector(selector);
+    const money = value => new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS"}).format(value);
+    const status = $("#estado") || $("#listado");
+    function check(result) { if(result.error) throw Error(result.error.message); return result.data; }
+    async function catalog(table) {
+        return check(await db.from(table).select("*").eq("archivado",false).order("nombre"));
+    }
+    function element(tag,text) {
+        const node=document.createElement(tag);
+        node.textContent=text;
+        return node;
+    }
+
+    async function builder(){
+        const form=$("#constructor");
+        const editId=new URLSearchParams(location.search).get("editar");
+        const templateId=new URLSearchParams(location.search).get("plantilla");
+        const template=templateId ? check(await db.from("plantillas").select("composicion").eq("id",templateId).single()).composicion : null;
+        const draft=editId ? check(await db.from("presupuestos").select("cliente_id,revision,propuesta").eq("id",editId).single()) : null;
+        if(draft && draft.propuesta.estado!=="Borrador") throw Error("Solo se pueden editar borradores.");
+        const [clients,recipes,materials]=await Promise.all(["clientes","recetas","materiales"].map(catalog));
+        const customer=$("#cliente");
+        customer.append(new Option("Elegí un cliente",""),...clients.map(c=>new Option(c.nombre,c.id)));
+        customer.onchange=()=>{ $("#telefono").value=clients.find(c=>c.id===customer.value)?.telefono || ""; };
+        if(draft){
+            const p=draft.propuesta;
+            if(!clients.some(c=>c.id===draft.cliente_id)) customer.add(new Option(p.cliente,draft.cliente_id));
+            customer.value=draft.cliente_id;
+            for(const [field,value] of Object.entries({telefono:p.telefono,pedido:p.pedido,fecha:p.entrega,porciones:p.porciones,tamano:p.tamano,decoracion:p.decoracion,multiplicador:p.factor,"mano-obra":p.trabajo})) $("#"+field).value=value??"";
+        }
+        if(template){
+            for(const [field,value] of Object.entries({porciones:template.porciones,tamano:template.tamano,decoracion:template.decoracion,multiplicador:template.factor,"mano-obra":template.trabajo})) $("#"+field).value=value??"";
+        }
+        const operation=crypto.randomUUID();
+        let revision=0, timer;
+        const lines=()=>Array.from(form.querySelectorAll("tbody tr"),row=>({
+            id:row.dataset.id,tipo:row.dataset.tipo,cantidad:row.querySelector("input").value
+        }));
+        const params=()=>({lineas:lines(),factor:$("#multiplicador").value,trabajo:$("#mano-obra").value,porciones:Number($("#porciones").value)});
+        const outputs=[...form.querySelectorAll(".linea-total strong,.renglon strong,.valor b,.precio-final > small")];
+        function schedule(){
+            const current=++revision;
+            $("#titulo-recetas small").textContent="("+form.querySelectorAll('tr[data-tipo="receta"]').length+")";
+            $("#titulo-materiales small").textContent="("+form.querySelectorAll('tr[data-tipo="material"]').length+")";
+            clearTimeout(timer);
+            for(const output of outputs) output.textContent="—";
+            for(const cell of form.querySelectorAll("td.importe")) cell.textContent="—";
+            timer=setTimeout(async ()=>{
+                try {
+                    const p=params();
+                    if(!p.factor || !p.trabajo || !p.porciones || p.lineas.some(l=>!l.cantidad)) return;
+                    const data=check(await db.rpc(editId?"calcular_revision":"calcular_cotizacion",editId?{...p,origen:editId}:p));
+                    if(current!==revision) return;
+                    const totals=[data.recetas,data.materiales,data.recetas,data.recetas_con_factor,data.materiales,data.total,data.por_porcion];
+                    outputs.forEach((out,i)=>{out.textContent=money(totals[i])+(i===6?" por porción":"");});
+                    form.querySelectorAll("tbody tr").forEach((row,i)=>{
+                        row.cells[2].textContent=money(data.lineas[i].unitario);
+                        row.cells[3].textContent=money(data.lineas[i].subtotal);
+                    });
+                    status.textContent="";
+                } catch(error){if(current===revision) status.textContent="Revisá los componentes y valores: "+error.message;}
+            },180);
+        }
+        for(const [index,[type,items]] of [["receta",recipes],["material",materials]].entries()){
+            const select=$("#sel-"+type);
+            select.append(...items.map(i=>new Option(i.nombre,i.id)));
+            const add=select.nextElementSibling;
+            add.disabled=!items.length;
+            function addLine(id,nombre,cantidad){
+                const body=form.querySelectorAll("tbody")[index];
+                const row=body.insertRow(); row.dataset.id=id; row.dataset.tipo=type;
+                row.insertCell().textContent=nombre;
+                const qty=document.createElement("input");
+                Object.assign(qty,{type:"number",min:"0.000001",step:"0.000001",required:true,value:cantidad});
+                qty.setAttribute("aria-label","Cantidad de "+row.cells[0].textContent);
+                row.insertCell().append(qty);
+                row.insertCell().className="importe"; row.insertCell().className="importe";
+                const remove=element("button","Quitar"); remove.type="button";
+                remove.onclick=()=>{row.remove();schedule();}; row.insertCell().append(remove); schedule();
+            }
+            add.onclick=()=>addLine(select.value,select.selectedOptions[0].textContent,1);
+            for(const l of draft?.propuesta.lineas||template?.lineas||[]) if(l.tipo===type) addLine(l.id,l.nombre,l.cantidad);
+        }
+        form.oninput=schedule;
+        form.onsubmit=async event=>{
+            event.preventDefault();
+            const button=form.querySelector("[type=submit]"); button.disabled=true;
+            try {
+                const mode=editId?{origen:editId,version:draft.revision}:{operacion_id:operation};
+                const id=check(await db.rpc(editId?"editar_cotizacion":"guardar_cotizacion",{...params(),...mode,cliente:customer.value,
+                    pedido:$("#pedido").value,entrega:$("#fecha").value,decoracion:$("#decoracion").value,tamano:$("#tamano").value}));
+                location.assign("vista-previa.html?id="+encodeURIComponent(id));
+            } catch(error){status.textContent="No se pudo guardar: "+error.message;button.disabled=false;}
+        };
+        form.querySelector("[type=submit]").disabled=false;
+        schedule();
+    }
+
+    async function listing(){
+        const rows=[];
+        for(let offset=0;;offset+=250){
+            const batch=check(await db.from("cotizaciones_vigentes").select("id,creado_en,propuesta").order("creado_en",{ascending:false}).order("id").range(offset,offset+249));
+            rows.push(...batch);
+            if(batch.length<250) break;
+        }
+        let page=0;
+        const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+        function render(){
+          const search=norm($("#busqueda").value.trim()), state=$("#filtro").value;
+          const results=rows.filter(({id,propuesta:p})=>(state==="Todos" || p.estado===state) && norm([id,p.cliente,p.pedido].join(" ")).includes(search));
+          if($("#orden").value==="antiguo") results.reverse();
+          if($("#orden").value==="cliente") results.sort((a,b)=>a.propuesta.cliente.localeCompare(b.propuesta.cliente,"es"));
+          if($("#orden").value==="precio") results.sort((a,b)=>b.propuesta.total-a.propuesta.total);
+          $("#cantidad").textContent=results.length+" de "+rows.length+" presupuestos";
+          $("#anterior").disabled=page===0;
+          $("#siguiente").disabled=(page+1)*12>=results.length;
+          status.replaceChildren();
+          if(!results.length) status.textContent="Sin presupuestos para esta búsqueda.";
+          for(const {id,propuesta:p} of results.slice(page*12,(page+1)*12)){
+            const card=element("article","");card.className="tarjeta col-md-4";
+            const link=element("a","Abrir presupuesto");link.href="vista-previa.html?id="+encodeURIComponent(id);
+            card.append(element("h2",p.pedido),element("p",p.cliente),element("p","#"+id.slice(0,8)+" · "+p.estado+" · "+money(p.total)),link);
+            status.append(card);
+          }
+        }
+        for(const id of ["#busqueda","#filtro","#orden"]) $(id).oninput=()=>{page=0;render();};
+        $("#anterior").onclick=()=>{page--;render();};
+        $("#siguiente").onclick=()=>{page++;render();};
+        render();
+    }
+
+    async function preview(){
+        const id=new URLSearchParams(location.search).get("id");
+        if(!id) throw Error("Elegí un presupuesto desde el listado.");
+        const {propuesta:p}=check(await db.from("cotizaciones_vigentes").select("propuesta").eq("id",id).single());
+        const actions=$("#acciones");
+        actions.append(element("strong",p.estado));
+        const transitions=p.estado==="Borrador"?[["Pendiente","Marcar como enviado"]]:p.estado==="Pendiente"?[["Aprobado","Aprobar"],["Rechazado","Rechazar"]]:[];
+        for(const [destino,label] of transitions){
+            const button=element("button",label);actions.append(button);
+            button.onclick=async()=>{button.disabled=true;try{check(await db.rpc("cambiar_estado",{origen:id,destino}));location.reload();}
+                catch(error){status.textContent=error.message;button.disabled=false;}};
+        }
+        const templateForm=document.createElement("form");
+        const label=element("label","Nombre de plantilla ");
+        const name=document.createElement("input");name.required=true;name.maxLength=120;label.append(name);
+        const saveTemplate=element("button","Guardar plantilla");templateForm.append(label,saveTemplate);actions.append(templateForm);
+        let templateKey=crypto.randomUUID();
+        templateForm.onsubmit=async event=>{
+            event.preventDefault();saveTemplate.disabled=true;
+            try{check(await db.rpc("crear_plantilla",{origen:id,nombre:name.value.trim(),operacion:templateKey}));templateKey=crypto.randomUUID();templateForm.reset();status.textContent="Plantilla guardada.";}
+            catch(error){status.textContent=error.message;}finally{saveTemplate.disabled=false;}
+        };
+        if(p.estado==="Borrador"){
+            const edit=element("a","Editar borrador");edit.href="nuevo-presupuesto.html?editar="+id;actions.append(edit);
+        }
+        const copy=element("button","Duplicar");const copyKey=crypto.randomUUID();actions.append(copy);
+        copy.onclick=async()=>{
+            copy.disabled=true;
+            try{const newId=check(await db.rpc("duplicar_cotizacion",{origen:id,operacion_id:copyKey}));location.assign("nuevo-presupuesto.html?editar="+newId);}
+            catch(error){status.textContent=error.message;copy.disabled=false;}
+        };
+        const validity=p.vence_en?"Vigencia hasta "+new Date(p.vence_en).toLocaleString("es-AR"):"Validez: 48 horas desde el envío";
+        const info=["Para "+p.cliente,"Entrega: "+p.entrega,p.porciones+" porciones",p.tamano,p.decoracion,validity].filter(Boolean);
+        $(".titulo-torta").textContent=p.pedido; $(".precio").textContent=money(p.total);
+        info.forEach(line=>$("#detalle-publico").append(element("p",line)));
+        $("#propuesta").hidden=false;
+        const button=$("#descargar");button.disabled=false;
+        button.onclick=()=>{
+            const canvas=document.createElement("canvas");canvas.width=900;
+            const ctx=canvas.getContext("2d");ctx.font="28px sans-serif";
+            const rows=[];
+            for(const paragraph of ["Dulce Control",p.pedido,...info,"Precio final: "+money(p.total)]){
+                let line="";
+                for(const char of paragraph){
+                    if(ctx.measureText(line+char).width>790 || char==="\n"){rows.push(line);line="";}
+                    if(char!=="\n") line+=char;
+                }
+                rows.push(line,"");
+            }
+            canvas.height=80+rows.length*36;
+            ctx.fillStyle="#faf6f7";ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.fillStyle="#57253a";ctx.font="28px sans-serif";
+            rows.forEach((line,i)=>ctx.fillText(line,50,60+i*36));
+            canvas.toBlob(blob=>{
+                if(!blob){status.textContent="No se pudo generar la imagen.";return;}
+                const url=URL.createObjectURL(blob),a=document.createElement("a");
+                a.download="presupuesto-"+id+".png";a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+            },"image/png");
+        };
+    }
+    async function templates(){
+        const rows=check(await db.from("plantillas").select("id,nombre").order("nombre"));
+        const search=$("#buscar-plantilla"),list=$("#plantillas");
+        function render(){
+            list.replaceChildren();
+            for(const t of rows.filter(t=>t.nombre.toLowerCase().includes(search.value.trim().toLowerCase()))){
+                const a=element("a",t.nombre);a.href="nuevo-presupuesto.html?plantilla="+t.id;
+                const card=element("article","");card.className="tarjeta";card.append(a);list.append(card);
+            }
+            status.textContent=list.children.length?"":"Sin plantillas para mostrar.";
+        }
+        search.oninput=render;render();
+    }
+    try {if($("#constructor")) await builder(); else if($("#listado")) await listing(); else if($("#plantillas")) await templates(); else await preview();}
+    catch(error){status.textContent=error.message;}
+}, {once:true});

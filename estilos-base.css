@@ -1,0 +1,168 @@
+/* =========================================================
+   ESTILOS BASE - Dulce Control
+   Este archivo es COMPARTIDO por todas las páginas.
+   - No lo modifiques para una página en particular.
+   - Lo propio de cada página va en el CSS de esa página.
+   - Colores del proyecto (usá siempre estos mismos códigos):
+       Fondo  #FAF6F7    Rosado #F3E8ED    Bordo  #8C3A5B
+       Dorado #E5B04A    Gris   #6B5A62    Texto  #2B2126
+       Blanco #FFFFFF    Borde  #E6D9DF
+========================================================= */
+
+/* =========================
+   Variables de color
+   (los mismos colores de arriba, para usar con var(--nombre))
+========================= */
+:root {
+    --Dulce-Control-Fondo: #FAF6F7;
+    --Dulce-Control-Rosado: #F3E8ED;
+    --Dulce-Control-Bordo: #8C3A5B;
+    --Dulce-Control-Dorado: #E5B04A;
+    --Dulce-Control-Gris: #6B5A62;
+    --Dulce-Control-Texto: #2B2126;
+    --Dulce-Control-Blanco: #FFFFFF;
+    --Dulce-Control-Borde: #E6D9DF;
+}
+
+
+/* =========================
+   Base
+========================= */
+body {
+    background-color: #FAF6F7;
+    color: #2B2126;
+    font-family: 'Inter', sans-serif;
+}
+
+/* =========================
+   Barra superior
+========================= */
+.barra-sup {
+    display: flex;
+    height: 80px;
+    padding: 0 24px;
+    justify-content: space-between;
+    align-items: center;
+    align-self: stretch;
+    border: 0 solid #E6D9DF;
+    background: #8C3A5B;
+}
+
+.marca {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.logo {
+    color: #FFF;
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+
+    display: flex;
+    width: 32px;
+    height: 32px;
+    justify-content: center;
+    align-items: center;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.09);
+}
+
+.nombre {
+    color: #FFF;
+    font-size: 20px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+}
+
+.pagina {
+    color: rgba(255, 255, 255, 0.80);
+    font-size: 28px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+}
+
+.cuenta {
+    display: flex;
+    width: 36px;
+    height: 36px;
+    justify-content: center;
+    align-items: center;
+    border-radius: 100px;
+    background: #F3E8ED;
+}
+
+/* =========================
+   Barra lateral
+========================= */
+.barra-lat {
+    flex-shrink: 0;
+    width: 232px;
+    min-height: calc(100vh - 80px);
+    padding: 32px 16px 24px 16px;
+    border-right: 1px solid #E6D9DF;
+    background: #FFFFFF;
+}
+
+.nav-title {
+    padding-left: 16px;
+    color: #6B5A62;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+/* Todos los links */
+.barra-lat .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 48px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: #6B5A62;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Al pasar el mouse */
+.barra-lat .nav-link:hover {
+    border-color: #8C3A5B;
+    color: #8C3A5B;
+}
+
+/* La página donde estás (el link con la clase active) */
+.barra-lat .nav-link.active {
+    background: #F3E8ED;
+    color: #8C3A5B;
+}
+
+/* =========================
+   Contenido principal
+========================= */
+.contenido {
+    padding: 32px;
+}
+/* La navegación comparte el ancho con el contenido solo en escritorio. */
+.contenido { min-width: 0; overflow-wrap: anywhere; }
+.barra-sup > a { color: white; }
+.contenido input, .contenido select, main.container input, main.container select { max-width: 100%; }
+@media (max-width: 767px) {
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    .barra-sup { height: auto; min-height: 60px; padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
+    .barra-sup .pagina { font-size: 1.1rem; }
+    .barra-sup .cuenta { display: none; }
+    body > div:has(> .barra-lat) { display: flex; flex-direction: column; }
+    .barra-lat { width: 100%; min-height: 0; padding: 8px 12px; }
+    .barra-lat .nav { display: flex; flex-flow: row wrap !important; padding-left: 0; list-style: none; }
+    .barra-lat .nav-link { height: auto; min-height: 36px; padding: 4px 8px; }
+    main.contenido { width: 100%; padding: 12px; }
+    .contenido .tarjeta, .contenido .pieza { max-width: 100%; }
+    .contenido input, .contenido select { min-width: 0; }
+}
