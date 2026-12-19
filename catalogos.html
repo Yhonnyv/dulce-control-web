@@ -1,0 +1,14 @@
+<!doctype html><html lang="es" hidden><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Catálogos | Dulce Control</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"><link rel="stylesheet" href="estilos-base.css">
+<script defer src="config.js"></script><script defer src="supabase.js"></script><script defer src="catalogos.js"></script><script defer src="acceso.js"></script><style>#fichas,#receta{overflow-wrap:anywhere}#origen{overflow-x:auto}#componentes div{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}#componentes select,#componentes input{flex:1 1 150px;min-width:0;max-width:100%}main input,main select,main button{max-width:100%;padding:.45rem;margin:.3rem 0}#estado{position:sticky;bottom:0;background:white;color:#51213e;padding:.65rem}</style></head>
+<body><header class="barra-sup"><a href="nuevo-presupuesto.html">Volver al presupuesto</a><button id="salir">Cerrar sesión</button></header><main class="container py-4"><h1>Catálogos</h1><p><a href="importar.html">Importar recetas desde Excel</a></p>
+<section class="card p-3 mb-3" id="fichas">
+<h2>Mi recetario</h2><p id="conteo">Cargando preparaciones…</p>
+<label>Buscar por nombre <input id="buscar-ficha" type="search" class="form-control"></label>
+<label>Preparación <select id="ficha" class="form-select"></select></label>
+<div id="origen"></div>
+<button type="button" id="revisar" hidden>Completar en el formulario de recetas</button>
+</section>
+<form id="ingrediente" class="card p-3 mb-3"><h2>Ingredientes</h2><label>Ingrediente existente <select name="existente"><option value="">Nuevo ingrediente</option></select></label><label>Nombre <input name="nombre" required></label><label>Presentación <input name="cantidad" type="number" min=".000001" step=".000001" required></label><label>Unidad <select name="unidad"><option>g</option><option>kg</option><option>ml</option><option>l</option><option>u</option></select></label><label>Precio de presentación (ARS) <input name="precio" type="number" min="0" step=".01" required></label><button>Guardar ingrediente</button></form>
+<form id="receta" class="card p-3 mb-3"><h2 id="modo">Nueva receta</h2><p id="nota"></p><button type="button" hidden id="cancelar-ficha">Cancelar revisión</button><label>Nombre <input name="nombre" required></label><div id="componentes"></div><button type="button" id="agregar">Agregar ingrediente</button><p id="costo-lote" role="status"></p><button>Guardar receta</button></form>
+<form id="material" class="card p-3"><h2>Materiales</h2><label>Nombre <input name="nombre" required></label><label>Unidad <input name="unidad" value="u" required></label><label>Precio unitario (ARS) <input name="precio" type="number" min="0" step=".01" required></label><button>Guardar material</button></form><p role="status" id="estado"></p></main></body></html>

@@ -1,0 +1,5 @@
+<!doctype html><html lang="es" hidden><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Importar recetas | Dulce Control</title><link rel="stylesheet" href="estilos-base.css">
+<script defer src="config.js"></script><script defer src="supabase.js"></script><script defer src="excel.js"></script><script defer src="importar.js"></script><script defer src="acceso.js"></script></head>
+<body><header class="barra-sup"><a href="catalogos.html">Catálogos</a><button id="salir">Cerrar sesión</button></header><main class="contenido"><h1>Importar recetas desde Excel</h1><p><a href="recetario-ejemplo.xlsx" download>Descargar plantilla de ejemplo</a></p>
+<label>Libro .xlsx (hasta 2 MiB) <input type="file" accept=".xlsx" id="archivo"></label><p id="estado" role="status"></p><div id="revision"></div>
+<button id="confirmar" disabled>Confirmar importación</button> <button id="cancelar">Cancelar</button></main></body></html>

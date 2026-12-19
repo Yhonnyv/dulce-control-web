@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es" hidden>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Clientes | Dulce Control</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="estilos-base.css">
+    <script defer src="config.js"></script>
+    <script defer src="supabase.js"></script>
+    <script defer src="clientes.js"></script>
+    <script defer src="acceso.js"></script>
+</head>
+<body>
+<header class="barra-sup"><a href="presupuestos.html">Presupuestos</a><strong>Clientes</strong><button id="salir" type="button">Cerrar sesión</button></header>
+<main class="container py-4">
+    <h1>Clientes</h1>
+    <form id="cliente" class="mb-4">
+        <label for="nombre">Nombre</label><input class="form-control mb-2" id="nombre" required maxlength="200">
+        <label for="telefono">Teléfono</label><input class="form-control mb-2" id="telefono" type="tel" maxlength="64">
+        <button class="btn btn-dark">Guardar cliente</button>
+        <button type="reset" class="btn btn-light">Limpiar</button>
+    </form>
+    <label for="buscar">Buscar cliente activo</label><input class="form-control" type="search" id="buscar">
+    <p role="status" id="estado"></p><ul id="clientes" class="list-group"></ul>
+</main>
+</body>
+</html>
