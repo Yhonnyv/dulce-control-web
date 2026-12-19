@@ -33,13 +33,23 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             for(const [field,value] of Object.entries({porciones:template.porciones,tamano:template.tamano,decoracion:template.decoracion,multiplicador:template.factor,"mano-obra":template.trabajo})) $("#"+field).value=value??"";
         }
         const operation=crypto.randomUUID();
-        let revision=0, timer;
+        let revision=0, timer, saving=false, dirty=false;
+        function warnOnExit(event){
+            if(!dirty || document.documentElement.hidden) return;
+            event.preventDefault();
+            event.returnValue=true;
+        }
+        window.addEventListener("beforeunload",warnOnExit);
+        function changed(){
+            dirty=true;
+            schedule();
+        }
         const lines=()=>Array.from(form.querySelectorAll("tbody tr"),row=>({
             id:row.dataset.id,tipo:row.dataset.tipo,cantidad:row.querySelector("input").value
         }));
         const params=()=>({lineas:lines(),factor:$("#multiplicador").value,trabajo:$("#mano-obra").value,porciones:Number($("#porciones").value)});
         const outputs=[...form.querySelectorAll(".linea-total strong,.renglon strong,.valor b,.precio-final > small")];
-        function schedule(){
+        function schedule(keepError=false){
             const current=++revision;
             $("#titulo-recetas small").textContent="("+form.querySelectorAll('tr[data-tipo="receta"]').length+")";
             $("#titulo-materiales small").textContent="("+form.querySelectorAll('tr[data-tipo="material"]').length+")";
@@ -58,15 +68,32 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                         row.cells[2].textContent=money(data.lineas[i].unitario);
                         row.cells[3].textContent=money(data.lineas[i].subtotal);
                     });
-                    status.textContent="";
-                } catch(error){if(current===revision) status.textContent="Revisá los componentes y valores: "+error.message;}
+                    if(!keepError) status.textContent="";
+                } catch(error){if(current===revision && !keepError) status.textContent="Revisá los componentes y valores: "+error.message;}
             },180);
         }
         for(const [index,[type,items]] of [["receta",recipes],["material",materials]].entries()){
             const select=$("#sel-"+type);
-            select.append(...items.map(i=>new Option(i.nombre,i.id)));
             const add=select.nextElementSibling;
-            add.disabled=!items.length;
+            const filter=$("#buscar-"+type);
+            const normalize=value=>value.trim().normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+            function updateOptions(){
+                const query=normalize(filter.value);
+                const matches=items.filter(item=>normalize(item.nombre).includes(query));
+                const previous=select.value;
+                select.replaceChildren(...matches.map(item=>new Option(item.nombre,item.id)));
+                if(matches.some(item=>item.id===previous)) select.value=previous;
+                if(!matches.length) select.append(new Option(items.length?"Sin resultados":"Catálogo vacío",""));
+                select.disabled=add.disabled=!matches.length;
+            }
+            filter.oninput=updateOptions;
+            filter.onkeydown=event=>{
+                if(event.key==="Enter"){
+                    event.preventDefault();
+                    if(!select.disabled) select.focus();
+                }
+            };
+            updateOptions();
             function addLine(id,nombre,cantidad){
                 const body=form.querySelectorAll("tbody")[index];
                 const row=body.insertRow(); row.dataset.id=id; row.dataset.tipo=type;
@@ -77,21 +104,40 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 row.insertCell().append(qty);
                 row.insertCell().className="importe"; row.insertCell().className="importe";
                 const remove=element("button","Quitar"); remove.type="button";
-                remove.onclick=()=>{row.remove();schedule();}; row.insertCell().append(remove); schedule();
+                remove.onclick=()=>{row.remove();changed();}; row.insertCell().append(remove); schedule();
             }
-            add.onclick=()=>addLine(select.value,select.selectedOptions[0].textContent,1);
+            add.onclick=()=>{dirty=true;addLine(select.value,select.selectedOptions[0].textContent,1);};
             for(const l of draft?.propuesta.lineas||template?.lineas||[]) if(l.tipo===type) addLine(l.id,l.nombre,l.cantidad);
         }
-        form.oninput=schedule;
+        form.oninput=({target})=>{
+            if(target.type==="search" || target.id?.startsWith("sel-")) return;
+            dirty=true;
+            if(target.type==="number") schedule();
+        };
         form.onsubmit=async event=>{
             event.preventDefault();
-            const button=form.querySelector("[type=submit]"); button.disabled=true;
+            if(saving) return;
+            saving=true;
+            dirty=true;
+            clearTimeout(timer);
+            revision++;
+            const enabled=Array.from(form.elements).filter(control=>!control.disabled);
+            for(const control of enabled) control.disabled=true;
+            status.textContent="Guardando presupuesto…";
             try {
                 const mode=editId?{origen:editId,version:draft.revision}:{operacion_id:operation};
                 const id=check(await db.rpc(editId?"editar_cotizacion":"guardar_cotizacion",{...params(),...mode,cliente:customer.value,
                     pedido:$("#pedido").value,entrega:$("#fecha").value,decoracion:$("#decoracion").value,tamano:$("#tamano").value}));
+                if(!id) throw Error("Falta la confirmación del servidor.");
+                dirty=false;
                 location.assign("vista-previa.html?id="+encodeURIComponent(id));
-            } catch(error){status.textContent="No se pudo guardar: "+error.message;button.disabled=false;}
+            } catch(error){
+                dirty=true;
+                saving=false;
+                for(const control of enabled) control.disabled=false;
+                status.textContent="No se pudo guardar: "+error.message;
+                schedule(true);
+            }
         };
         form.querySelector("[type=submit]").disabled=false;
         schedule();

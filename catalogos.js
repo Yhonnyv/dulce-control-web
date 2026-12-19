@@ -41,18 +41,50 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         }
         target.append(intro,table);
     }
+    const normalize=value=>value.trim().normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+    const reasons=item=>item.archivado && item.ficha_origen?.motivo
+        ? item.ficha_origen.motivo.split(" · ") : [];
     function filter(){
-        const q=$("buscar-ficha").value.trim().toLowerCase();
-        const visible=fichas.filter(x=>x.nombre.toLowerCase().includes(q));
+        const q=normalize($("buscar-ficha").value);
+        const state=$("estado-ficha").value;
+        const reason=$("motivo-ficha").value;
+        const previous=$("ficha").value;
+        const visible=fichas.filter(item=>{
+            if(state==="listas" && item.archivado) return false;
+            if(state==="pendientes" && !item.archivado) return false;
+            if(reason && !reasons(item).includes(reason)) return false;
+            return normalize(item.nombre).includes(q);
+        });
+        if(state==="pendientes" || reason) visible.sort((a,b)=>reasons(a).length-reasons(b).length);
         $("ficha").replaceChildren(...visible.map(x=>new Option((x.archivado?"Por revisar · ":"Lista · ")+x.nombre,x.id)));
+        if(visible.some(item=>item.id===previous)) $("ficha").value=previous;
+        $("ficha").disabled=!visible.length;
+        $("resultados-fichas").textContent=visible.length
+            ? "Mostrando "+visible.length+" de "+fichas.length
+            : "Sin coincidencias. Probá otro nombre o cambiá los filtros.";
         show();
     }
+    $("estado-ficha").onchange=()=>{
+        const ready=$("estado-ficha").value==="listas";
+        $("motivo-ficha").disabled=ready;
+        if(ready) $("motivo-ficha").value="";
+        filter();
+    };
+    $("motivo-ficha").onchange=()=>{
+        if($("motivo-ficha").value) $("estado-ficha").value="pendientes";
+        filter();
+    };
     async function refresh(){
         const {data,error}=await db.from("recetas").select("id,nombre,archivado,ficha_origen").order("nombre");
         if(error){$("conteo").textContent="No se pudo cargar el recetario.";return}
         fichas=data.filter(x=>!x.archivado||x.ficha_origen);
+        const previous=$("motivo-ficha").value;
+        const options=[...new Set(fichas.flatMap(reasons))].sort((a,b)=>a.localeCompare(b,"es"));
+        $("motivo-ficha").replaceChildren(new Option("Todos los motivos",""),...options.map(reason=>new Option(reason,reason)));
+        if(options.includes(previous)) $("motivo-ficha").value=previous;
         const pending=fichas.filter(x=>x.archivado).length;
-        $("conteo").textContent=(fichas.length-pending)+" listas para cotizar · "+pending+" por revisar";
+        const ready=fichas.length-pending;
+        $("conteo").textContent=ready+(ready===1?" lista":" listas")+" para cotizar · "+pending+" por revisar";
         filter();
     }
     $("buscar-ficha").oninput=filter;
@@ -64,7 +96,8 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
     $("cancelar-ficha").onclick=clearReview;
     $("revisar").onclick=()=>{
         const item=fichas.find(x=>x.id===$("ficha").value);
-        if(!item?.archivado||!ingredients.length)return;
+        if(!item?.archivado)return;
+        if(!ingredients.length){status.textContent="Cargá un ingrediente antes de revisar la ficha.";return;}
         if((list.children.length||recipe.elements.nombre.value)&&!confirm("¿Reemplazar el formulario sin guardar?"))return;
         clearReview();actual=item.id;$("cancelar-ficha").hidden=false;
         $("modo").textContent="Revisar "+item.nombre;
@@ -116,7 +149,8 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
     document.querySelector("#agregar").onclick=addRow;
     for (const form of [ingredient,recipe,material]) form.onsubmit=async event=>{
         event.preventDefault();
-        const button=event.submitter;
+        const button=event.submitter || form.querySelector('button:not([type=button])');
+        if(button.disabled) return;
         button.disabled=true;
         try {
             const values=Object.fromEntries(new FormData(form));
@@ -142,6 +176,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 for(const select of list.querySelectorAll("select")){
                     const previous=select.value;
                     select.replaceChildren(new Option("Elegir ingrediente",""),...ingredients.map(i=>new Option(i.nombre+" ("+i.unidad_base+")",i.id)));
+                    select.required=true;
                     select.value=previous;
                 }
                 costPreview();

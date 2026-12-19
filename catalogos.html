@@ -5,6 +5,11 @@
 <section class="card p-3 mb-3" id="fichas">
 <h2>Mi recetario</h2><p id="conteo">Cargando preparaciones…</p>
 <label>Buscar por nombre <input id="buscar-ficha" type="search" class="form-control"></label>
+<label>Estado <select id="estado-ficha" class="form-select">
+<option value="todas">Todas</option><option value="listas">Listas para cotizar</option>
+<option value="pendientes">Por revisar</option></select></label>
+<label>Motivo de revisión <select id="motivo-ficha" class="form-select"></select></label>
+<p id="resultados-fichas" role="status"></p>
 <label>Preparación <select id="ficha" class="form-select"></select></label>
 <div id="origen"></div>
 <button type="button" id="revisar" hidden>Completar en el formulario de recetas</button>

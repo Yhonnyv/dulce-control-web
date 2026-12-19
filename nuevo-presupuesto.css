@@ -193,3 +193,6 @@
         border-bottom: 1px solid var(--borde);
     }
 }
+
+.cabecera-tarjeta select { max-width: 100%; min-width: 0; }
+.cabecera-tarjeta input[type="search"] { flex: 1 1 12rem; min-width: 0; }
