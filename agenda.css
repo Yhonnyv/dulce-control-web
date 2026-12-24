@@ -1,0 +1,74 @@
+﻿.contenido { color:#2b2126; background:#faf6f7 }
+.contenido h1,.contenido h2,.contenido a { color:#8c3a5b }
+.contenido h1 { font-size:1.7rem; font-weight:700 }
+.contenido h2 { font-size:1.2rem }
+.periodo,#pedidos a { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; margin:1rem 0 }
+.periodo strong { text-transform:capitalize }
+.periodo button,.dias button,.cifras article,#pedidos a { background:white; border:1px solid #e7d6dd; border-radius:12px; padding:1rem }
+.periodo button,.dias button { min-height:44px; min-width:0; padding:.35rem; color:#8c3a5b; font-weight:600 }
+.periodo button { padding-inline:.85rem }
+.cifras,.dias { display:grid; gap:.8rem; margin-bottom:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)) }
+.cifras strong { display:block; color:#8c3a5b; font-size:1.35rem }
+.cifras article:nth-child(2),.cifras article:nth-child(2) strong,.dias button[aria-pressed=true],.periodo button:hover { background:#8c3a5b; color:white }
+.dias { grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center }
+.dias button { height:64px; padding:0 }
+.dias button:disabled { background:transparent; color:#75636a; border-color:transparent }
+.dias small { display:block; width:1.5rem; margin:auto; background:#e5b04a; color:#2b2126; border-radius:1rem }
+#pedidos a { justify-content:space-between; text-decoration:none }
+#pedidos a:hover,.dias button:enabled:hover { border-color:#8c3a5b }
+#panel p,#aviso { font-size:.92rem; color:#6b5a62 }
+.visualmente-oculto {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+body>div:has(.barra-lat){display:flex}
+.contenido {flex:1;container-type:inline-size;font-family:Inter,Arial,sans-serif}
+.contenido * {box-sizing:border-box}
+.periodo input,.periodo .crear {padding:10px;border:1px solid #eae0e4;border-radius:10px;background:white;font:inherit}
+.periodo .crear {margin-left:auto;background:#8c3a5b;color:white;text-decoration:none;font-weight:600}
+.indicadores,.graficos,.inferior {display:grid;gap:16px;margin-bottom:18px;font-size:14px;font-variant-numeric:tabular-nums}
+.indicadores {grid-template-columns:repeat(4,minmax(0,1fr))}
+.indicadores article:nth-child(-n+2) {grid-column:span 2}
+.ficha {background:white;border:1px solid #eae0e4;border-radius:16px;padding:20px;min-width:0;box-shadow:0 3px 12px #2b212608}
+.ficha h2 {font-size:17px;color:#2b2126;font-weight:600;margin:0 0 14px}
+.ficha small,.ficha p,.detalle {color:#6b5a62;font-size:13px}
+.fila,.leyenda,.pestanas {display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between}
+.simbolo,.cambio {padding:5px 9px;border-radius:9px;font-weight:600;font-size:18px;color:#6f2344}
+.cambio {border-radius:20px;background:#f5eff1;font-size:12px;color:#6b5a62}
+.indicadores h2 {margin:12px 0 4px;font-size:14px;color:#6b5a62}
+.indicadores strong {font-size:21px;letter-spacing:-.6px}
+.indicadores article:nth-child(-n+2) strong {font-size:clamp(24px,3cqw,34px)}
+.indicadores article:nth-child(2) {border-color:#e5b04a88}
+.indicadores article:nth-child(n+3) svg {width:52px}
+.graficos {grid-template-columns:5fr 7fr}
+.anillo,.centro {display:grid;place-content:center;text-align:center;border-radius:50%;margin:14px auto;width:min(208px,100%);aspect-ratio:1}
+.centro {background:white;width:154px;padding:10px;font-size:17px}
+.categoria {display:flex;align-items:center;width:100%;gap:7px;border:none;background:white;padding:7px 0;text-align:left;color:inherit;font:inherit;flex-wrap:wrap}
+.categoria:hover,.categoria:focus,.entrega:hover {background:#faf6f7}
+.categoria i {width:11px;height:11px;border-radius:50%}
+.categoria span {margin-right:auto}
+.pestanas {justify-content:start;background:#f5eff1;border-radius:10px;padding:4px;width:fit-content}
+.pestanas button {font:inherit;border:0;background:transparent;border-radius:8px;padding:9px;color:#6b5a62}
+.pestanas [aria-pressed=true] {background:white;color:#8c3a5b;font-weight:600}
+.leyenda {justify-content:start;gap:14px;margin:20px 0;font-size:13px}
+.leyenda span {border-left:10px solid;padding-left:6px}
+.curva {overflow-x:auto}
+.curva text {font-size:11px;fill:#6b5a62}
+.curva g {cursor:pointer}
+.detalle {margin-top:10px;padding:12px;background:#faf6f7;border-radius:10px}
+.inferior {grid-template-columns:repeat(3,minmax(0,1fr))}
+.pista,.pista div {height:9px;background:#f5eff1;border-radius:12px}
+.pista {margin:5px 0 14px}
+.entrega {display:grid;gap:3px;padding:10px;border:1px solid #eae0e4;border-radius:10px;margin-bottom:9px;text-decoration:none}
+.entrega span {color:#2b2126}
+@container (max-width:900px){
+ .graficos,.inferior {grid-template-columns:100%}
+ .indicadores {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .indicadores article:nth-child(-n+2) {grid-column:auto}
+}
+@container (max-width:560px){
+ .indicadores article:nth-child(-n+2) {grid-column:span 2}
+ .indicadores,.graficos,.inferior {gap:10px}
+ .ficha {padding:13px}
+ .indicadores strong {font-size:16px}
+ .indicadores article:nth-child(n+3) svg {display:none}
+ .periodo .crear {margin:0}
+ .categoria,.pestanas button {font-size:12px}
+}
