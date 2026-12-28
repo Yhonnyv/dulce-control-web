@@ -21,6 +21,7 @@
   box:'M3 7l9-4 9 4v10l-9 4-9-4ZM3 7l9 4 9-4M12 11v10M8 5l9 4',
   layers:'M12 3 3 8l9 5 9-5-9-5ZM3 13l9 5 9-5M3 18l9 5 9-5',
   cart:'M6 6h15l-1.5 9h-12ZM6 6 5 3H2M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM18 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z',
+  store:'M3 9l1.5-5h15L21 9M4 9v11h16V9M9 20v-6h6v6M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0',
   calc:'M5 2h14v20H5ZM9 7h6M9 12h1m4 0h1m-6 5h1m4 0h1',
   plus:'M12 4v16M4 12h16', menu:'M4 6h16M4 12h16M4 18h16',
   moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
@@ -32,12 +33,12 @@
  ['home','Inicio','inicio.html'],['calendar','Calendario','agenda.html?v=calendario'],['chart','Resumen','agenda.html?v=resumen'],
  ['file','Presupuestos','presupuestos.html'],['copy','Plantillas','plantillas.html'],['user','Clientes','clientes.html'],
  ['book','Recetario','catalogos.html#fichas'],['leaf','Ingredientes','catalogos.html#ingrediente'],['box','Materiales','catalogos.html#material'],
- ['calc','Calculadora','inicio.html#precios'],['plus','Nuevo presupuesto','nuevo-presupuesto.html'],['clipboard','Pedidos y producción','pedidos.html'],['wallet','Pagos y señas','pagos.html'],['sparkle','Dulce IA','ia.html'],['user','Mi suscripción','plan.html'],['layers','Inventario','inventario.html'],['cart','Lista de compras','compras.html']
+ ['calc','Calculadora','inicio.html#precios'],['plus','Nuevo presupuesto','nuevo-presupuesto.html'],['clipboard','Pedidos y producción','pedidos.html'],['wallet','Pagos y señas','pagos.html'],['sparkle','Dulce IA','ia.html'],['user','Mi suscripción','plan.html'],['layers','Inventario','inventario.html'],['cart','Lista de compras','compras.html'],['store','Catálogo digital','catalogo.html']
  ];
  const link=(i,label=links[i][1])=>'<a data-route="'+i+'" href="'+links[i][2]+'" title="'+links[i][1]+'" aria-label="'+links[i][1]+'">'+icon(links[i][0])+'<span>'+label+'</span></a>';
  const rail=document.createElement('aside');
  rail.id='dc-rail';
- rail.innerHTML='<div class="dc-brand"><a href="inicio.html"><b>DC</b><span>Dulce Control<small>Mi taller</small></span></a><button aria-label="Cerrar menú">'+icon('close')+'</button></div><nav aria-label="Secciones">'+[0,11,1,2,13,3,12,4,5,6,7,8,15,16,9,14].map(i=>({0:'General',3:'Ventas',6:'Mi taller'}[i]?'<small>'+({0:'General',3:'Ventas',6:'Mi taller'}[i])+'</small>':'')+link(i)).join('')+'</nav>'+link(10);
+ rail.innerHTML='<div class="dc-brand"><a href="inicio.html"><b>DC</b><span>Dulce Control<small>Mi taller</small></span></a><button aria-label="Cerrar menú">'+icon('close')+'</button></div><nav aria-label="Secciones">'+[0,11,1,2,13,3,12,17,4,5,6,7,8,15,16,9,14].map(i=>({0:'General',3:'Ventas',6:'Mi taller'}[i]?'<small>'+({0:'General',3:'Ventas',6:'Mi taller'}[i])+'</small>':'')+link(i)).join('')+'</nav>'+link(10);
  body.prepend(rail);
  const header=document.querySelector('#dc-head');
  header.querySelector('#toggle').innerHTML=icon('menu');

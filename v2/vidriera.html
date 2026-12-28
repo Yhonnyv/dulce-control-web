@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catálogo Digital · Dulce Control</title>
+<link rel="stylesheet" href="vidriera.css">
+<script defer src="../config.js"></script>
+<script defer src="../supabase.js"></script>
+<script defer src="vidriera.js?v=cat1"></script>
+</head>
+<body class="vid">
+<main class="vid-wrap">
+<section id="estado" class="vid-estado">
+<h2 id="estado-titulo">Cargando catálogo…</h2>
+<p id="estado-texto">Un momento, estamos preparando los productos disponibles.</p>
+</section>
+
+<header id="hero" class="vid-hero" hidden>
+<p class="vid-eyebrow">Catálogo Digital</p>
+<h1 id="nombre"></h1>
+<p id="bienvenida"></p>
+<div id="redes" class="vid-redes"></div>
+</header>
+
+<nav id="cats" class="vid-cats" aria-label="Categorías" hidden></nav>
+<section id="grid" class="vid-grid" aria-label="Productos disponibles" hidden></section>
+<footer class="vid-pie">Catálogo creado con Dulce Control</footer>
+</main>
+
+<dialog id="modal-consulta" class="vid-modal" aria-labelledby="consulta-titulo">
+<h2 id="consulta-titulo">Consultar producto</h2>
+<form id="form-consulta">
+<label>Tu nombre<input id="c-nombre" type="text" maxlength="80" required placeholder="Ej. Camila"></label>
+<label>Fecha estimada del evento<input id="c-fecha" type="date"></label>
+<label>Porciones o invitados<input id="c-porciones" type="text" maxlength="60" placeholder="Ej. 20 personas"></label>
+<label>Temática o comentarios<textarea id="c-notas" rows="3" maxlength="400" placeholder="Ej. Sabores, colores o dedicatoria"></textarea></label>
+<p id="consulta-msg" role="status"></p>
+<div class="vid-modal-pie">
+<button type="button" class="vid-btn" id="consulta-cerrar">Cerrar</button>
+<button class="vid-btn wa">Enviar consulta</button>
+</div>
+</form>
+</dialog>
+</body></html>

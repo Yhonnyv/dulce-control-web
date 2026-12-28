@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es" hidden>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catálogo Digital · Dulce Control 2.0</title>
+<link rel="stylesheet" href="gestion.css">
+<link rel="stylesheet" href="catalogo.css">
+<script defer src="../config.js"></script>
+<script defer src="../supabase.js"></script>
+<script defer src="catalogo.js?v=cat1"></script>
+<script defer src="interfaz.js?v=cat1"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css"></head>
+<body class="dc">
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+<main class="contenido gestion">
+<div class="cat-cabeza">
+<div>
+<h1>Catálogo Digital y Código QR</h1>
+<p>Compartí tus productos con clientes por enlace o QR sin mostrar costos internos ni márgenes.</p>
+</div>
+<div class="cat-acciones">
+<a id="ver-publico" class="cta" target="_blank" rel="noopener noreferrer" hidden>Ver vidriera pública</a>
+<button type="button" class="primario" id="nuevo-producto">+ Nuevo producto</button>
+</div>
+</div>
+
+<p id="mensaje" role="status">Cargando tu catálogo digital…</p>
+
+<div id="panel" hidden>
+<div class="cat-top-grid">
+<section>
+<h2>Configuración de tu vidriera</h2>
+<form id="form-config">
+<div class="campos">
+<label>Nombre visible del negocio<input id="cfg-nombre" maxlength="100" required placeholder="Ej. Pastelería Dulce Aroma"></label>
+<label>Dirección personalizada (slug)<input id="cfg-slug" maxlength="50" required placeholder="ej-dulce-aroma"></label>
+</div>
+<div class="campos">
+<label>WhatsApp para recibir pedidos (con código de país)<input id="cfg-wa" maxlength="30" placeholder="Ej. 5491155443322"></label>
+<label>Instagram (opcional)<input id="cfg-ig" maxlength="60" placeholder="Ej. dulcearoma.pasteleria"></label>
+</div>
+<label>Mensaje de bienvenida<textarea id="cfg-bienvenida" rows="2" maxlength="400" placeholder="Ej. Pedidos artesanales a medida con 48 h de anticipación."></textarea></label>
+<div class="cat-checks">
+<label><input type="checkbox" id="cfg-activo"> Publicar vidriera (visible por enlace y QR)</label>
+<label><input type="checkbox" id="cfg-precios" checked> Mostrar precios al público</label>
+</div>
+<label>Enlace directo compartible
+<div class="cat-link-row">
+<input id="enlace-publico" type="text" readonly>
+<button type="button" id="copiar-enlace">Copiar</button>
+</div>
+</label>
+<button class="primario" id="guardar-config">Guardar configuración</button>
+</form>
+</section>
+
+<section class="cat-qr-box">
+<div>
+<h2>Código QR</h2>
+<p id="qr-estado">Guardá tu configuración para activar el QR.</p>
+</div>
+<div id="qr-preview" aria-live="polite"></div>
+<canvas id="qr-canvas" hidden></canvas>
+<button type="button" id="descargar-qr" disabled>Descargar QR en PNG</button>
+</section>
+</div>
+
+<div id="cats" class="cat-cats" role="group" aria-label="Filtrar por categoría"></div>
+<div id="grid" class="cat-grid"></div>
+<section id="vacio" class="cat-vacio" hidden>
+<p>Todavía no agregaste productos a tu catálogo digital.</p>
+<button type="button" class="primario" id="nuevo-vacio">+ Agregar primer producto</button>
+</section>
+</div>
+
+<dialog id="modal-prod" class="cat-modal" aria-labelledby="modal-prod-titulo">
+<h2 id="modal-prod-titulo">Nuevo producto</h2>
+<form id="form-prod">
+<div class="campos">
+<label>Nombre comercial *<input id="p-nombre" maxlength="120" required placeholder="Ej. Torta Rogel artesanal"></label>
+<label>Categoría<input id="p-categoria" list="cat-sugeridas" maxlength="60" placeholder="Tortas Clásicas"></label>
+<datalist id="cat-sugeridas"></datalist>
+</div>
+<div class="campos">
+<label>Precio público (ARS)<input id="p-precio" type="number" min="0" step=".01" value="0" required></label>
+<label>Porciones / Rinde<input id="p-porciones" maxlength="60" placeholder="Ej. 14 a 16 porciones"></label>
+<label>Anticipación (horas)<input id="p-horas" type="number" min="1" max="2160" value="48" required></label>
+</div>
+<label>Descripción comercial<textarea id="p-desc" rows="3" maxlength="600" placeholder="Sabores, rellenos y detalles que verá el cliente."></textarea></label>
+
+<div class="cat-foto-box">
+<strong>Imagen del producto (opcional)</strong>
+<small id="p-foto-estado">Sin imagen (no se mostrará ningún recuadro en el catálogo).</small>
+<img id="p-foto-preview" class="cat-foto-preview" hidden alt="">
+<input id="p-foto-archivo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<div class="cat-foto-ops">
+<button type="button" id="p-foto-subir">Agregar o cambiar imagen</button>
+<label><input type="checkbox" id="p-foto-activa"> Mostrar imagen</label>
+<button type="button" id="p-foto-quitar" hidden>Eliminar imagen</button>
+</div>
+</div>
+
+<div class="cat-checks">
+<label><input type="checkbox" id="p-visible" checked> Visible en el catálogo</label>
+<label><input type="checkbox" id="p-mostrar-precio" checked> Mostrar precio</label>
+<label><input type="checkbox" id="p-destacado"> Producto destacado</label>
+</div>
+<p id="error-prod" role="status"></p>
+<div class="cat-modal-pie">
+<button type="button" id="cancelar-prod">Cancelar</button>
+<button class="primario" id="guardar-prod">Guardar producto</button>
+</div>
+</form>
+</dialog>
+</main></body></html>
