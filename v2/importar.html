@@ -1,6 +1,65 @@
-<!doctype html><html lang="es" hidden><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Importar recetas | Dulce Control</title><link rel="stylesheet" href="estilos-base.css">
-<script defer src="../config.js"></script><script defer src="../supabase.js"></script><script defer src="excel.js"></script><script defer src="importar.js"></script><script defer src="interfaz.js?v=mod2"></script>
-<script defer src="acceso.js"></script><link rel="stylesheet" href="interfaz.css?v=fecha1"></head>
-<body class="dc"><header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header><main class="contenido"><h1>Importar recetas desde Excel</h1><p><a href="../recetario-ejemplo.xlsx" download>Descargar plantilla de ejemplo</a></p>
-<label>Libro .xlsx (hasta 2 MiB) <input type="file" accept=".xlsx" id="archivo"></label><p id="estado" role="status"></p><div id="revision"></div>
-<button id="confirmar" disabled>Confirmar importación</button> <button id="cancelar">Cancelar</button></main></body></html>
+<!doctype html>
+<html lang="es" hidden>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Importar recetas · Dulce Control 2.0</title>
+<link rel="stylesheet" href="gestion.css">
+<link rel="stylesheet" href="importar.css?v=imp2">
+<script defer src="../config.js"></script>
+<script defer src="../supabase.js"></script>
+<script defer src="excel.js"></script>
+<script defer src="importar.js?v=imp2"></script>
+<script defer src="interfaz.js?v=mod2"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css?v=fecha1">
+</head>
+<body class="dc">
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+<main class="contenido imp-wrap">
+ <div class="imp-head">
+  <div>
+   <h1>Importar recetas</h1>
+   <p class="imp-sub">Subí tus recetas en una sola hoja de Excel, archivo CSV, JSON o texto plano. La app vincula automáticamente tus ingredientes existentes y crea los nuevos.</p>
+  </div>
+  <a href="catalogos.html#fichas" class="imp-btn chico">← Volver al Recetario</a>
+ </div>
+
+ <section class="imp-card">
+  <div class="imp-formats" aria-label="Formatos aceptados">
+   <span class="imp-fmt">📊 Excel (.xlsx)</span>
+   <span class="imp-fmt">📄 CSV / TSV (.csv, .tsv)</span>
+   <span class="imp-fmt">📦 Respaldo JSON (.json)</span>
+   <span class="imp-fmt">📝 Texto / Notas (.txt, .md)</span>
+  </div>
+
+  <label class="imp-drop" id="imp-drop" for="archivo">
+   <input type="file" accept=".xlsx,.csv,.tsv,.json,.txt,.md" id="archivo">
+   <strong id="imp-drop-titulo">Elegí o arrastrá tu archivo de recetas acá</strong>
+   <small>Hasta 5 MB · Acepta planillas simples de 1 hoja, Excel de varias hojas, CSV con coma o punto y coma, JSON, TXT y también la plantilla clásica de 3 hojas.</small>
+  </label>
+
+  <div class="imp-plantillas">
+   <button type="button" class="imp-btn chico" id="btn-csv-ejemplo">⬇️ Descargar plantilla simple (CSV)</button>
+   <a class="imp-btn chico" href="../recetario-ejemplo.xlsx" download>⬇️ Plantilla completa Excel (3 hojas)</a>
+  </div>
+
+  <p id="estado" class="imp-status" role="status"></p>
+ </section>
+
+ <section id="panel-revision" class="imp-card" hidden>
+  <h2 id="rev-titulo" style="margin:0 0 6px">Vista previa antes de importar</h2>
+  <p class="imp-sub" id="rev-sub"></p>
+  <div id="imp-kpis" class="imp-kpis" hidden></div>
+  <div id="revision"></div>
+  <div class="imp-actions">
+   <button type="button" class="imp-btn primario" id="confirmar" disabled>Confirmar importación</button>
+   <button type="button" class="imp-btn" id="cancelar">Cancelar</button>
+  </div>
+  <div id="imp-links" class="imp-links" hidden>
+   <a href="catalogos.html#fichas">Abrir Recetario →</a>
+   <a href="catalogos.html#ingrediente">Completar precios de Ingredientes →</a>
+  </div>
+ </section>
+</main>
+</body>
+</html>
