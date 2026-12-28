@@ -101,6 +101,12 @@ body:has(dialog[open]){overflow:hidden}
 .pasos{white-space:pre-wrap}
 .cocina .pasos,.cocina .linea-ficha{font-size:19px;line-height:1.8}
 .reloj strong{font:600 30px monospace}
+.aviso-precio-card{margin:8px 0 4px;padding:6px 10px;border-radius:10px;background:rgba(211,84,0,.12);border:1px solid rgba(211,84,0,.35);color:#9a3b00;font-size:12px;font-weight:600;line-height:1.35}
+body.dark .aviso-precio-card{color:#ffb37b}
+.aviso-precio{margin:12px 0;padding:12px 14px;border-radius:12px;background:rgba(211,84,0,.11);border:1px solid rgba(211,84,0,.35);font-size:13.5px;line-height:1.5}
+.aviso-precio .ir-precios,.aviso-precio .chip-precio{margin:6px 6px 0 0;padding:5px 10px;border-radius:8px;border:1px solid rgba(211,84,0,.45);background:var(--card);color:var(--accent);font-weight:600;font-size:12.5px;cursor:pointer}
+.falta-precio-tag{color:#b84b00;font-weight:700;font-size:12.5px}
+body.dark .falta-precio-tag{color:#ffb37b}
 @media(max-width:1279px){#rejilla{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:1023px){#rejilla{grid-template-columns:repeat(2,minmax(0,1fr))}.estudio main.contenido{padding:20px}.metricas-ficha{grid-template-columns:1fr 1fr}}
 @media(max-width:639px){#rejilla,#editor .datos-lote{grid-template-columns:1fr}.estudio main.contenido{padding:15px}.estudio dialog{padding:16px}.estudio #fichas h1{font-size:24px}#tipos button{padding-inline:9px}.filtros-fichas .lupa{max-width:none}}

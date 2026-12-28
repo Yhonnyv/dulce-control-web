@@ -213,6 +213,21 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
    const seleccionadas=flexPlan.recetas.filter(r=>r.incluir&&r.accion!=='omitir');
    if(!seleccionadas.length)throw Error('No hay recetas seleccionadas.');
 
+   // Confirmar si hay ingredientes sin precio cargado
+   const sinPrecio=new Set();
+   for(const rec of seleccionadas){
+    for(const ing of rec.ingredientes){
+     const exist=ing.ingredienteId?catIngredientes.find(i=>i.id===ing.ingredienteId):null;
+     const precioActual=exist?Number(exist.precio_presentacion||0):Number(ing.precio||0);
+     if(!(precioActual>0))sinPrecio.add(ing.ingredienteNombreVinculado||ing.nombre);
+    }
+   }
+   if(sinPrecio.size&&!confirm(`Estás cargando recetas sin agregarles precio (${sinPrecio.size} ingrediente${sinPrecio.size===1?'':'s'} sin precio). ¿Querés confirmar?`)){
+    confirmBtn.disabled=false;file.disabled=false;$('cancelar').disabled=false;
+    setStatus('Importación pausada. Podés confirmar cuando quieras o completar precios primero.');
+    return;
+   }
+
    const mapaIngs=new Map(catIngredientes.map(i=>[normIA(i.nombre)+'::'+i.unidad_base,i]));
    let ingCreados=0,recGuardadas=0;
 

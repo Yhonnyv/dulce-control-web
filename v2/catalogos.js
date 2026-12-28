@@ -9,7 +9,35 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         const {data,error} = await db.from("ingredientes").select("*").eq("archivado",false).order("nombre");
         if (error) throw error;
         ingredients = data;
-        ingredient.elements.existente.replaceChildren(new Option("Nuevo ingrediente",""), ...data.map(i => new Option(i.nombre,i.id)));
+        ingredient.elements.existente.replaceChildren(
+            new Option("Nuevo ingrediente",""),
+            ...data.map(i => new Option((Number(i.precio_presentacion)>0?"":"⚠️ ")+i.nombre+(Number(i.precio_presentacion)>0?"":" (falta precio)"),i.id))
+        );
+        const aviso=document.getElementById("aviso-precios-ing");
+        if(aviso){
+            const faltantes=data.filter(i=>!(Number(i.precio_presentacion)>0));
+            aviso.replaceChildren();
+            aviso.hidden=!faltantes.length;
+            if(faltantes.length){
+                const title=document.createElement("strong");
+                title.textContent="⚠️ Faltan agregar precios en "+faltantes.length+" ingrediente"+(faltantes.length===1?"":"s")+": ";
+                const hint=document.createElement("span");
+                hint.textContent="Tocá uno para completarlo rápido.";
+                const chips=document.createElement("div");
+                for(const f of faltantes.slice(0,25)){
+                    const b=document.createElement("button");
+                    b.type="button";b.className="chip-precio";b.textContent=f.nombre;
+                    b.onclick=()=>{
+                        ingredient.elements.existente.value=f.id;
+                        ingredient.elements.existente.onchange();
+                        ingredient.elements.precio.focus();
+                        ingredient.elements.precio.select();
+                    };
+                    chips.append(b);
+                }
+                aviso.append(title,hint,chips);
+            }
+        }
     }
     ingredient.elements.existente.onchange = () => {
         const item = ingredients.find(i => i.id === ingredient.elements.existente.value);
@@ -246,14 +274,15 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         const rev=++revision;
 
         const ids=new Set();
-        let cents=0;
+        let cents=0,sinPrecio=0;
         for(const row of list.children){
             const item=ingredients.find(i=>i.id===row.querySelector("select").value);
             const qty=row.querySelector("input").valueAsNumber;
-            if(!item||!Number.isFinite(qty)||qty<=0||!(Number(item.precio_presentacion)>0)||ids.has(item.id)){
-                $("costo-lote").textContent="Completá cantidades, elegí insumos con precio y unificá los repetidos.";
+            if(!item||!Number.isFinite(qty)||qty<=0||!(Number(item.precio_presentacion)>=0)||ids.has(item.id)){
+                $("costo-lote").textContent="Completá cantidades y unificá los insumos repetidos.";
                 return;
             }
+            if(!(Number(item.precio_presentacion)>0))sinPrecio++;
             ids.add(item.id);
             cents+=Math.round(100*qty*item.precio_presentacion/item.cantidad_presentacion+1e-8);
         }
@@ -273,7 +302,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         }
         const meta=recipeData();
         const raw=round(cents*(1+meta.merma/100));
-        out.textContent=describe(raw,meta.porciones_lote);
+        out.textContent=(sinPrecio?"⚠️ Falta precio en "+sinPrecio+" ingrediente"+(sinPrecio===1?"":"s")+" · Costo parcial: ":"")+describe(raw,meta.porciones_lote);
         if(studio){
             const t=studio.meta(),p=studio.price(raw,t);
             out.textContent+=" · Costo total "+studio.fmt(p.total)+" · Sugerido ("+t.margen+"%) "+studio.fmt(p.suggested);
@@ -328,6 +357,8 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 const lines=readRows(list),parts=readRows($("partes")),meta=recipeData();
                 if(!lines.length&&!parts.length)throw Error("Agregá al menos un ingrediente o una subreceta.");
                 for(const group of [lines,parts])if(new Set(group.map(x=>x.id)).size!==group.length)throw Error("Unificá los componentes repetidos.");
+                const faltanPrecios=lines.filter(l=>{const ing=ingredients.find(i=>i.id===l.id);return ing&&ing.precio_presentacion!=null&&!(Number(ing.precio_presentacion)>0);}).length;
+                if(faltanPrecios&&!confirm("Estás cargando recetas sin agregarles precio ("+faltanPrecios+" ingrediente"+(faltanPrecios===1?"":"s")+" sin precio). ¿Querés confirmar?"))return;
                 if(actual && !editing && !confirm("¿Confirmás los ingredientes y el costo por lote para habilitar esta receta?"))return;
                 if(parts.length||fields.some(k=>meta[k]!==null&&meta[k]!==""&&meta[k]!==0)||fichas.some(x=>Array.isArray(x.subrecetas))){
                     if(studio)meta.tecnica=studio.meta();

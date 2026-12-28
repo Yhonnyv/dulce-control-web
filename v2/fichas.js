@@ -24,20 +24,24 @@
    const r=recipes.get(id);
    if(!r||r.archivado||path.includes(id)||path.length>=5)return null;
    const components=[];
+   const missingPrices=new Set();
    let direct=0,subs=0;
    for(const d of lines.get(id)||[]){
     const item=stock.get(d.ingrediente_id);if(!item)return null;
+    const faltaPrecio=!(Number(item.precio_presentacion)>0);
+    if(faltaPrecio)missingPrices.add(item.nombre);
     const cost=Math.round(100*item.precio_presentacion*d.cantidad_base/item.cantidad_presentacion+1e-8);
-    direct+=cost;components.push({name:item.nombre,unit:item.unidad_base,qty:+d.cantidad_base,cost});
+    direct+=cost;components.push({name:item.nombre,unit:item.unidad_base,qty:+d.cantidad_base,cost,missingPrice:faltaPrecio});
    }
    for(const d of r.subrecetas||[]){
     const part=compute(d.id,[...path,id]);if(!part)return null;
+    for(const mp of part.missingPrices||[])missingPrices.add(mp);
     const cost=Math.round(part.raw*d.cantidad+1e-8);
-    subs+=cost;components.push({name:'Subreceta: '+recipes.get(d.id).nombre,unit:'lote',qty:+d.cantidad,cost});
+    subs+=cost;components.push({name:'Subreceta: '+recipes.get(d.id).nombre,unit:'lote',qty:+d.cantidad,cost,missingPrice:Boolean(part.missingPrices?.length)});
    }
    if(!components.length)return null;
    const waste=Math.round((direct+subs)*(r.merma||0)/100+1e-8);
-   const value={direct,subs,waste,raw:direct+subs+waste,components};
+   const value={direct,subs,waste,raw:direct+subs+waste,components,missingPrices:[...missingPrices]};
    costs.set(id,value);return value;
   }
   for(const r of rows)compute(r.id);
@@ -301,6 +305,10 @@
      finally{fav.disabled=false}
     },'heart');fav.setAttribute('aria-pressed',String(!!r.favorita));
     if(r.subrecetas?.length)add(body,'small','Combina '+r.subrecetas.length+' subreceta(s) + '+(base?base.components.length-r.subrecetas.length:'—')+' insumos');
+    if(!r.archivado&&base?.missingPrices?.length){
+     const warn=add(body,'div','⚠️ Falta precio en '+base.missingPrices.length+' ingrediente'+(base.missingPrices.length===1?'':'s'),'aviso-precio-card');
+     warn.title='Sin precio: '+base.missingPrices.join(', ');
+    }
     const prices=add(body,'div','','entre precios'),a=add(prices,'div'),b=add(prices,'div');
     add(a,'small','Costo total');add(a,'strong',fmt(v.total));add(a,'small',(v.total!=null&&r.porciones_lote?fmt(Math.round(v.total/r.porciones_lote)):'—')+' / porc.');
     add(b,'small','Sugerido ('+(t.margen??30)+'%)');add(b,'strong',fmt(v.suggested));
@@ -353,6 +361,13 @@
    function paint(){
     panel.replaceChildren();
     if(!base){add(panel,'p','Costo no disponible. Revisá los ingredientes y las subrecetas.');return}
+    if(base.missingPrices?.length){
+     const box=add(panel,'div','','aviso-precio');
+     add(box,'strong','⚠️ Falta agregar precio a '+base.missingPrices.length+' ingrediente'+(base.missingPrices.length===1?'':'s')+': ');
+     add(box,'span',base.missingPrices.join(', ')+'. El costo mostrado es parcial hasta completarlos. ');
+     const go=button(box,'Cargar precios en Ingredientes →',()=>{detail.close();location.hash='#ingrediente';document.getElementById('ingrediente')?.scrollIntoView({behavior:'smooth'})});
+     go.className='ir-precios';
+    }
     if(!amount.value||!amount.validity.valid){add(panel,'p','Revisá la medida.');return}
     const factor=scale(mold?t.molde:r.porciones_lote,+amount.value,mold),v=price(base.raw,t,factor);
     const count=r.porciones_lote?Math.max(1,Math.round(r.porciones_lote*factor)):0;
@@ -369,7 +384,7 @@
      const line=add(panel,'label','','linea-ficha');
      if(kitchen){const mark=add(line,'input');mark.type='checkbox';mark.checked=checked.has(i);mark.onchange=()=>mark.checked?checked.add(i):checked.delete(i)}
      add(line,'span',c.name);add(line,'b',(c.qty*factor).toLocaleString('es-AR',{maximumFractionDigits:6})+' '+c.unit);
-     if(!kitchen)add(line,'span',fmt(Math.round(c.cost*factor)));
+     if(!kitchen)add(line,'span',c.missingPrice?'⚠️ Falta precio':fmt(Math.round(c.cost*factor)),c.missingPrice?'falta-precio-tag':'');
     });
     if(!kitchen){
      add(panel,'h3','Composición del costo (tanda base)');

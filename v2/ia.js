@@ -477,6 +477,12 @@
   }
   if(!filas.length){$('rec-resultado').className='ia-status err';$('rec-resultado').textContent='Dejá al menos un ingrediente marcado con cantidad mayor a 0.';return}
 
+  const sinPrecio=filas.filter(f=>{
+   const ex=f.ingredienteId?ingredientes.find(i=>i.id===f.ingredienteId):null;
+   return !(Number(ex?.precio_presentacion||0)>0);
+  }).length;
+  if(sinPrecio&&!confirm(`Estás cargando recetas sin agregarles precio (${sinPrecio} ingrediente${sinPrecio===1?'':'s'} sin precio). ¿Querés confirmar?`))return;
+
   busy=true;$('btn-guardar-receta').disabled=true;
   $('rec-resultado').className='ia-status';
   $('rec-resultado').textContent='Guardando receta en tu Recetario…';
