@@ -1,5 +1,5 @@
 document.addEventListener('dulce:sesion',async({detail:db})=>{
- const [{qrComoSvg,dibujarQrCanvas},{CATEGORIAS_CATALOGO,limpiarSlug,validarSlug,limpiarWhatsapp,urlVidrieraPublica,urlFotoPublica,pesosCatalogo}]=await Promise.all([
+ const [{qrComoSvg,dibujarQrCanvas},{CATEGORIAS_CATALOGO,limpiarSlug,validarSlug,limpiarWhatsapp,urlVidrieraPublica,urlFotoPublica,pesosCatalogo,calcularSugeridoReceta}]=await Promise.all([
   import('./qr.js'),import('./escaparate.js')
  ]);
 
@@ -7,7 +7,8 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
  const $=id=>document.getElementById(id);
  const msg=$('mensaje');
  const projectUrl=window.DULCE_CONFIG?.projectUrl||'';
- let config=null,productos=[],catFiltro='Todas',editId=null,editFotoPath='',busy=false,uidCache=null;
+ const safe=q=>Promise.resolve(q).catch(()=>({data:null,error:null}));
+ let config=null,productos=[],recetas=[],catFiltro='Todas',editId=null,editFotoPath='',sugeridoActual=null,calcRev=0,busy=false,uidCache=null;
 
  $('cat-sugeridas').replaceChildren(...CATEGORIAS_CATALOGO.map(c=>new Option(c,c)));
 
@@ -72,6 +73,35 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   info.textContent=active.checked?'Imagen visible en el catálogo público.':'Imagen desactivada (no aparece ningún recuadro).';
  }
 
+ async function actualizarInfoReceta(autocompletar=false){
+  const rev=++calcRev;
+  const recId=$('p-receta').value;
+  sugeridoActual=null;
+  $('p-usar-sugerido').hidden=true;
+  if(!recId){$('p-receta-info').hidden=true;return}
+  const r=recetas.find(x=>x.id===recId);
+  if(!r){$('p-receta-info').hidden=true;return}
+  if(autocompletar){
+   if(!$('p-nombre').value.trim())$('p-nombre').value=r.nombre;
+   if(r.categoria&&(!$('p-categoria').value.trim()||$('p-categoria').value==='Tortas Clásicas'))$('p-categoria').value=r.categoria;
+   if(r.porciones_lote&&!$('p-porciones').value.trim())$('p-porciones').value=r.porciones_lote+' porciones';
+  }
+  $('p-receta-info').hidden=false;
+  $('p-receta-costo').textContent='Calculando costo interno de «'+r.nombre+'»…';
+  const {data,error}=await safe(db.rpc('costo_lote_dc',{ficha:recId}));
+  if(rev!==calcRev)return;
+  if(error||data==null){
+   $('p-receta-costo').textContent='Receta vinculada: '+r.nombre+' (costo no disponible; revisá sus ingredientes).';
+   return;
+  }
+  const calc=calcularSugeridoReceta(Number(data),r.tecnica||{});
+  if(!calc){$('p-receta-costo').textContent='Receta vinculada: '+r.nombre;return}
+  sugeridoActual=calc.sugerido;
+  $('p-receta-costo').textContent='Costo interno: '+pesosCatalogo(calc.costoTotal)+' · Sugerido ('+calc.margen+'%): '+pesosCatalogo(calc.sugerido);
+  $('p-usar-sugerido').hidden=false;
+  if(autocompletar&&Number($('p-precio').value)===0)$('p-precio').value=calc.sugerido;
+ }
+
  function renderProductos(){
   const cats=['Todas',...new Set(productos.map(p=>p.categoria).filter(Boolean))];
   $('cats').replaceChildren(...cats.map(c=>{
@@ -84,6 +114,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   const grid=$('grid');
   grid.replaceChildren();
   $('vacio').hidden=visibles.length>0;
+  const mapaRecetas=new Map(recetas.map(r=>[r.id,r.nombre]));
   for(const p of visibles){
    const card=document.createElement('article');
    card.className='cat-card'+(p.visible?'':' oculto');
@@ -105,6 +136,11 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
    const meta=document.createElement('div');meta.className='cat-card-meta';
    meta.textContent=[p.categoria,p.porciones,p.anticipacion_horas+' h anticipación'].filter(Boolean).join(' · ');
    body.append(top,meta);
+   if(p.receta_id&&mapaRecetas.has(p.receta_id)){
+    const rec=document.createElement('div');rec.className='cat-card-receta';
+    rec.textContent='Receta interna: '+mapaRecetas.get(p.receta_id);
+    body.append(rec);
+   }
    if(p.descripcion){
     const d=document.createElement('p');d.className='cat-card-desc';d.textContent=p.descripcion;
     body.append(d);
@@ -134,6 +170,11 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   editId=p?.id||null;
   editFotoPath=p?.foto_path||'';
   $('modal-prod-titulo').textContent=p?'Editar '+p.nombre:'Nuevo producto del catálogo';
+  $('p-receta').replaceChildren(
+   new Option('Sin receta vinculada',''),
+   ...recetas.map(r=>new Option(r.nombre+(r.categoria?' · '+r.categoria:''),r.id))
+  );
+  $('p-receta').value=p?.receta_id&&recetas.some(r=>r.id===p.receta_id)?p.receta_id:'';
   $('p-nombre').value=p?.nombre||'';
   $('p-categoria').value=p?.categoria||'Tortas Clásicas';
   $('p-precio').value=p?.precio??0;
@@ -147,21 +188,24 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   $('p-foto-archivo').value='';
   $('error-prod').textContent='';
   pintarFotoEditor();
+  actualizarInfoReceta(false);
   $('modal-prod').showModal();
  }
 
  async function cargar(){
   busy=true;msg.textContent='Cargando catálogo digital…';
   try{
-   const [cfgRes,prodRes,planRes]=await Promise.all([
+   const [cfgRes,prodRes,recRes,planRes]=await Promise.all([
     db.from('catalogo_config_dc').select('*').maybeSingle(),
     db.from('catalogo_productos_dc').select('*').order('destacado',{ascending:false}).order('orden',{ascending:true}).order('creado',{ascending:false}),
-    db.rpc('dc_mi_plan').catch(()=>({data:null}))
+    safe(db.from('recetas').select('id,nombre,categoria,porciones_lote,tecnica,archivado').eq('archivado',false).order('nombre')),
+    safe(db.rpc('dc_mi_plan'))
    ]);
    const err=cfgRes.error||prodRes.error;
    if(err)throw err;
    config=cfgRes.data;
    productos=prodRes.data||[];
+   recetas=(recRes?.data||[]).filter(r=>!r.tecnica?.esBase);
    const sugerido=planRes?.data?.nombre||'Mi taller';
    $('cfg-nombre').value=config?.nombre_negocio||sugerido;
    $('cfg-slug').value=config?.slug||limpiarSlug(sugerido)||'mi-pasteleria';
@@ -176,7 +220,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
    msg.textContent='';
   }catch{
    $('panel').hidden=true;
-   msg.textContent='No se pudo cargar el catálogo digital. Revisá la conexión y que Catalogo.sql esté instalado.';
+   msg.textContent='No se pudo cargar el catálogo digital. Revisá la conexión e intentá recargar.';
   }finally{busy=false}
  }
 
@@ -198,7 +242,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   try{
    const {error}=await db.from('catalogo_productos_dc').delete().eq('id',p.id);
    if(error)throw error;
-   if(p.foto_path)db.storage?.from(BUCKET).remove([p.foto_path]).catch(()=>{});
+   if(p.foto_path)safe(db.storage?.from(BUCKET).remove([p.foto_path]));
    productos=productos.filter(x=>x.id!==p.id);
    renderProductos();
    msg.textContent='Producto eliminado del catálogo.';
@@ -210,6 +254,8 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
  $('cfg-precios').onchange=renderProductos;
  $('nuevo-producto').onclick=$('nuevo-vacio').onclick=()=>abrirEditor();
  $('cancelar-prod').onclick=()=>$('modal-prod').close();
+ $('p-receta').onchange=()=>actualizarInfoReceta(true);
+ $('p-usar-sugerido').onclick=()=>{if(sugeridoActual!=null)$('p-precio').value=sugeridoActual};
  $('p-foto-activa').onchange=pintarFotoEditor;
  $('p-foto-subir').onclick=()=>$('p-foto-archivo').click();
 
@@ -226,7 +272,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
    const old=editFotoPath;
    editFotoPath=newPath;
    $('p-foto-activa').checked=true;
-   if(old&&old!==newPath)db.storage.from(BUCKET).remove([old]).catch(()=>{});
+   if(old&&old!==newPath)safe(db.storage.from(BUCKET).remove([old]));
    pintarFotoEditor();
   }catch(err){$('p-foto-estado').textContent=err.message}
   finally{$('p-foto-subir').disabled=false;$('p-foto-archivo').value=''}
@@ -236,7 +282,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   if(!editFotoPath)return;
   const old=editFotoPath;
   editFotoPath='';$('p-foto-activa').checked=false;
-  db.storage?.from(BUCKET).remove([old]).catch(()=>{});
+  safe(db.storage?.from(BUCKET).remove([old]));
   pintarFotoEditor();
  };
 
@@ -280,6 +326,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   busy=true;$('guardar-prod').disabled=true;$('error-prod').textContent='Guardando…';
   try{
    const payload={
+    receta_id:$('p-receta').value||null,
     nombre,
     categoria:$('p-categoria').value.trim()||'Tortas Clásicas',
     descripcion:$('p-desc').value.trim(),

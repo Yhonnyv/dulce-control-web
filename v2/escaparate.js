@@ -39,6 +39,16 @@ export function pesosCatalogo(valor){
  return n.toLocaleString('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0});
 }
 
+export function calcularSugeridoReceta(costoLotePesos,t={}){
+ const rawCents=Math.round(Number(costoLotePesos)*100+1e-8);
+ if(!Number.isFinite(rawCents)||rawCents<0)return null;
+ const labor=Math.round((Number(t?.hora)||0)*(Number(t?.labor)||0)*100/60);
+ const total=Math.round(rawCents+labor+100*((Number(t?.indirectos)||0)+(Number(t?.envase)||0)));
+ const margen=Math.min(95,Math.max(0,Number(t?.margen??30)||0));
+ const suggested=Math.round(total/Math.max(.05,1-margen/100));
+ return {costoTotal:total/100,sugerido:Math.round(suggested/100),margen};
+}
+
 export function mensajeConsultaProducto({negocio,producto,cliente,fecha,porciones,notas}){
  const lines=[
   'Hola'+(negocio?' '+negocio:'')+'! Te consulto desde tu Catálogo Digital:',

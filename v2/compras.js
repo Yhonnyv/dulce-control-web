@@ -10,6 +10,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
  $('hasta').value=sumarDias(today,14);
 
  let datos=null,inventarioActivo=false,listaActual=null,busy=false;
+ const safe=q=>Promise.resolve(q).catch(()=>({data:null}));
  const marcados=new Set();
 
  async function paginar(tabla,columnas,filtro){
@@ -35,8 +36,8 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
     paginar('receta_ingredientes','id,receta_id,ingrediente_id,cantidad_base,activo',q=>q.eq('activo',true)),
     paginar('ingredientes','id,nombre,unidad_base,cantidad_presentacion,precio_presentacion',q=>q.eq('archivado',false)),
     paginar('materiales','id,nombre,unidad,precio_unitario',q=>q.eq('archivado',false)),
-    db.from('inventario_config_dc').select('activo').maybeSingle().catch(()=>({data:null})),
-    db.from('inventario_stock_dc').select('ingrediente_id,stock_actual').catch(()=>({data:null}))
+    safe(db.from('inventario_config_dc').select('activo').maybeSingle()),
+    safe(db.from('inventario_stock_dc').select('ingrediente_id,stock_actual'))
    ]);
    inventarioActivo=Boolean(!cfgRes?.error&&cfgRes?.data?.activo);
    const stockMap=new Map();

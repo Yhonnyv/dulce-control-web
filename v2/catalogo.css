@@ -25,6 +25,9 @@
 .cat-pill.off{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
 .cat-card-meta{font-size:12px;color:var(--muted)}
 .cat-card-desc{font-size:13px;color:var(--muted);margin:0}
+.cat-card-receta{font-size:12px;color:var(--accent);font-weight:500}
+.cat-receta-info{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:0 0 12px;border-radius:11px;background:var(--soft);color:var(--accent);font-size:13px}
+.cat-receta-info button{padding:6px 10px;font-size:12px;background:var(--card)}
 .cat-card-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .cat-card-precio{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}
 .cat-card-ops{display:flex;gap:6px;flex-wrap:wrap}
