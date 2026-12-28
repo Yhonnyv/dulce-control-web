@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es" hidden>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Herramientas de cocina · Dulce Control 2.0</title>
+<link rel="stylesheet" href="gestion.css">
+<link rel="stylesheet" href="herramientas.css?v=hr1">
+<script defer src="../config.js"></script>
+<script defer src="../supabase.js"></script>
+<script defer src="herramientas.js?v=hr1"></script>
+<script defer src="interfaz.js?v=mod1"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css?v=fecha1"></head>
+<body class="dc">
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+<main class="contenido gestion">
+<div class="hr-cabeza">
+<h1>Herramientas rápidas de cocina</h1>
+<p>Calculadoras prácticas para tu día a día en el taller: moldes, porciones, medidas, valor hora y temporizadores.</p>
+</div>
+
+<div class="hr-grid">
+<section>
+<h2>Conversor de moldes</h2>
+<div class="campos">
+<label>Molde original<select id="m-f1"><option value="redondo">Redondo</option><option value="cuadrado">Cuadrado</option><option value="rectangular">Rectangular</option></select></label>
+<label>Diámetro / lado (cm)<input id="m-a1" type="number" min="4" max="80" step="0.5" value="20"></label>
+<label id="wrap-b1" hidden>Segundo lado (cm)<input id="m-b1" type="number" min="4" max="80" step="0.5" value="30"></label>
+</div>
+<div class="campos">
+<label>Molde destino<select id="m-f2"><option value="cuadrado">Cuadrado</option><option value="redondo">Redondo</option><option value="rectangular">Rectangular</option></select></label>
+<label>Diámetro / lado (cm)<input id="m-a2" type="number" min="4" max="80" step="0.5" value="22"></label>
+<label id="wrap-b2" hidden>Segundo lado (cm)<input id="m-b2" type="number" min="4" max="80" step="0.5" value="30"></label>
+</div>
+<div class="hr-res">
+<small>Factor multiplicador exacto</small>
+<strong id="res-molde">× 1,54</strong>
+<small id="txt-molde">Multiplicá cada ingrediente de tu receta por ese número.</small>
+</div>
+</section>
+
+<section>
+<h2>Tamaño de torta por invitados</h2>
+<label>Invitados: <strong id="lbl-inv">30</strong>
+<input id="inv-rango" type="range" min="8" max="120" value="30" style="width:100%;accent-color:var(--accent)">
+</label>
+<div class="hr-seg">
+<button type="button" id="porc-fiesta" aria-pressed="false">Porción fiesta (90 g)</button>
+<button type="button" id="porc-generosa" aria-pressed="true">Generosa (120 g)</button>
+</div>
+<div class="hr-res">
+<small>Estructura sugerida</small>
+<strong id="res-torta">—</strong>
+<small id="res-peso">—</small>
+</div>
+</section>
+
+<section>
+<h2>Medidas de cocina ↔ gramos</h2>
+<label>Ingrediente<select id="u-ing"></select></label>
+<div class="campos">
+<label>Cantidad<input id="u-cant" type="number" min="0" step="0.1" value="2"></label>
+<label>Desde<select id="u-desde"></select></label>
+<label>Hacia<select id="u-hacia"></select></label>
+</div>
+<div class="hr-res">
+<small>Equivalencia aproximada</small>
+<strong id="res-unidad">—</strong>
+<small id="txt-unidad">Usá balanza para precisión exacta en pastelería.</small>
+</div>
+</section>
+
+<section>
+<h2>Calculadora de valor hora</h2>
+<label>Sueldo mensual objetivo (ARS)<input id="vh-sueldo" type="number" min="0" step="10000" value="1000000"></label>
+<div class="campos">
+<label>Gastos fijos del mes (ARS)<input id="vh-fijos" type="number" min="0" step="5000" value="200000"></label>
+<label>Horas productivas / semana<input id="vh-horas" type="number" min="1" max="80" value="32"></label>
+</div>
+<div class="hr-res">
+<small>Valor hora sugerido de tu trabajo</small>
+<strong id="res-vh">—</strong>
+<small>Usalo como referencia en la mano de obra de tus recetas y presupuestos.</small>
+</div>
+</section>
+
+<section>
+<h2>Costo oculto de horno y frío</h2>
+<div class="campos">
+<label>Tipo de horno<select id="en-horno"><option value="electrico">Eléctrico</option><option value="gas">A gas</option></select></label>
+<label>Minutos de horno<input id="en-min" type="number" min="0" max="600" value="50"></label>
+</div>
+<div class="campos">
+<label>Horas de heladera<input id="en-frio" type="number" min="0" max="120" value="12"></label>
+<label>Tarifa eléctrica ($/kWh)<input id="en-kwh" type="number" min="0" step="5" value="150"></label>
+</div>
+<div class="hr-res">
+<small>Costo indirecto estimado por tanda</small>
+<strong id="res-energia">—</strong>
+<small id="txt-energia">—</small>
+</div>
+</section>
+
+<section>
+<h2>Temporizadores de cocina</h2>
+<form id="form-timer" class="hr-add-timer">
+<label>Etiqueta<input id="t-label" maxlength="60" required placeholder="Ej. Bizcochuelo 20 cm"></label>
+<label style="flex:0 1 95px">Minutos<input id="t-min" type="number" min="1" max="480" value="35" required></label>
+<button class="primario" type="submit">+ Iniciar</button>
+</form>
+<div id="lista-timers" class="hr-timers"></div>
+<p id="aviso-timer" role="status"></p>
+</section>
+</div>
+</main></body></html>

@@ -1,0 +1,21 @@
+.hr-cabeza{margin-bottom:18px}
+.hr-cabeza h1{margin:0 0 4px}
+.hr-cabeza p{margin:0}
+.hr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.hr-grid>section{margin:0;display:flex;flex-direction:column;gap:10px}
+.hr-grid h2{margin:0;font-size:20px}
+.hr-res{padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin-top:auto}
+.hr-res strong{display:block;font-size:22px;color:var(--accent);font-variant-numeric:tabular-nums;margin:4px 0}
+.hr-res small{display:block;color:var(--muted);font-size:12px}
+.hr-seg{display:flex;gap:8px}
+.hr-seg button{flex:1;padding:8px 10px;font-size:13px}
+.hr-seg button[aria-pressed=true]{background:#8c3b4e;color:#fff;border-color:#8c3b4e}
+.hr-timers{display:grid;gap:10px;margin-top:8px}
+.hr-timer-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.hr-timer-row.fin{border-color:#427558;background:var(--soft)}
+.hr-reloj{font:700 22px/1 ui-monospace,monospace;color:var(--text)}
+.hr-timer-ops{display:flex;gap:6px;flex-wrap:wrap}
+.hr-timer-ops button{padding:5px 10px;font-size:12px}
+.hr-add-timer{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.hr-add-timer label{flex:1 1 140px;margin:0}
+.hr-add-timer input{margin:4px 0 0}

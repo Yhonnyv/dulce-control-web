@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es" hidden>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proveedores · Dulce Control 2.0</title>
+<link rel="stylesheet" href="gestion.css">
+<link rel="stylesheet" href="proveedores.css?v=prv1">
+<script defer src="../config.js"></script>
+<script defer src="../supabase.js"></script>
+<script defer src="proveedores.js?v=prv1"></script>
+<script defer src="interfaz.js?v=mod1"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css?v=fecha1"></head>
+<body class="dc">
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+<main class="contenido gestion">
+<div class="prv-cabeza">
+<div>
+<h1>Proveedores y compras</h1>
+<p>Directorio de proveedores, días de entrega, saldos pendientes y pedidos rápidos por WhatsApp.</p>
+</div>
+<div class="prv-acciones">
+<button type="button" id="nueva-oc" disabled>+ Nueva orden de compra</button>
+<button type="button" class="primario" id="nuevo-prov">+ Nuevo proveedor</button>
+</div>
+</div>
+
+<p id="mensaje" role="status">Cargando proveedores…</p>
+
+<div id="panel" hidden>
+<div class="metricas">
+<section>Proveedores activos<strong id="kpi-total">—</strong></section>
+<section>Saldo adeudado total<strong id="kpi-deuda">—</strong></section>
+</div>
+
+<input type="search" id="buscar" class="prv-buscar" placeholder="Buscar por nombre, rubro, contacto o días de entrega…" aria-label="Buscar proveedor">
+
+<div id="grid-prov" class="prv-grid"></div>
+<section id="vacio-prov" hidden>
+<p>Todavía no cargaste proveedores. Agregá tus mayoristas de lácteos, harinas, chocolates o descartables.</p>
+</section>
+
+<section>
+<h2>Órdenes de compra recientes</h2>
+<ul id="lista-oc" class="prv-oc-lista"></ul>
+<p id="vacio-oc" hidden>Todavía no emitiste órdenes de compra.</p>
+</section>
+</div>
+
+<dialog id="modal-prov" class="prv-modal" aria-labelledby="titulo-prov">
+<h2 id="titulo-prov">Nuevo proveedor</h2>
+<form id="form-prov">
+<div class="campos">
+<label>Nombre comercial *<input id="pr-nombre" maxlength="120" required placeholder="Ej. Distribuidora Lácteos Sur"></label>
+<label>Rubro<input id="pr-rubro" maxlength="100" placeholder="Ej. Lácteos, Chocolates, Packaging"></label>
+</div>
+<div class="campos">
+<label>Contacto<input id="pr-contacto" maxlength="120" placeholder="Nombre del vendedor"></label>
+<label>WhatsApp<input id="pr-wa" maxlength="30" placeholder="Ej. 11 5544-3322"></label>
+</div>
+<div class="campos">
+<label>Días de entrega / reparto<input id="pr-dias" maxlength="120" placeholder="Ej. Martes y viernes"></label>
+<label>Condición de pago<input id="pr-pago" maxlength="120" placeholder="Ej. Transferencia contra entrega"></label>
+</div>
+<div class="campos">
+<label>Compra mínima (ARS)<input id="pr-minima" type="number" min="0" step="0.01" value="0"></label>
+<label>Saldo adeudado actual (ARS)<input id="pr-deuda" type="number" min="0" step="0.01" value="0"></label>
+</div>
+<label>Notas (opcional)<textarea id="pr-notas" rows="2" maxlength="400" placeholder="Horarios, lista de precios o aclaraciones"></textarea></label>
+<p id="error-prov" role="status"></p>
+<div class="prv-modal-pie">
+<button type="button" id="cancelar-prov">Cancelar</button>
+<button class="primario" id="guardar-prov">Guardar proveedor</button>
+</div>
+</form>
+</dialog>
+
+<dialog id="modal-oc" class="prv-modal" aria-labelledby="titulo-oc">
+<h2 id="titulo-oc">Nueva orden de compra</h2>
+<form id="form-oc">
+<div class="campos">
+<label>Proveedor *<select id="oc-prov" required></select></label>
+<label>Fecha<input id="oc-fecha" type="date" required></label>
+</div>
+<label>Detalle del pedido *<textarea id="oc-detalle" rows="3" maxlength="600" required placeholder="Ej. 5 kg manteca, 4 L crema, 2 kg chocolate cobertura"></textarea></label>
+<label>Importe estimado (ARS)<input id="oc-importe" type="number" min="0" step="0.01" value="0" required></label>
+<p id="error-oc" role="status"></p>
+<div class="prv-modal-pie">
+<button type="button" id="cancelar-oc">Cancelar</button>
+<button class="primario" id="guardar-oc">Guardar orden</button>
+</div>
+</form>
+</dialog>
+</main></body></html>

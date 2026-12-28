@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es" hidden>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finanzas y caja · Dulce Control 2.0</title>
+<link rel="stylesheet" href="gestion.css">
+<link rel="stylesheet" href="finanzas.css?v=fin1">
+<script defer src="../config.js"></script>
+<script defer src="../supabase.js"></script>
+<script defer src="finanzas.js?v=fin1"></script>
+<script defer src="interfaz.js?v=mod1"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css?v=fecha1"></head>
+<body class="dc">
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+<main class="contenido gestion">
+<div class="fin-cabeza">
+<div>
+<h1>Finanzas y caja real</h1>
+<p>Controlá tus ingresos reales cobrados vs gastos del taller y retiros personales.</p>
+</div>
+<div class="fin-acciones">
+<input type="month" id="mes" aria-label="Mes a analizar">
+<button type="button" id="exportar" disabled>Descargar CSV</button>
+<button type="button" class="primario" id="nuevo-gasto">+ Registrar egreso</button>
+</div>
+</div>
+
+<p id="mensaje" role="status">Cargando caja y egresos…</p>
+
+<div id="panel" hidden>
+<div class="fin-kpis">
+<section class="verde">Cobrado efectivo del mes<strong id="kpi-cobrado" class="pos">—</strong><small>Dinero recibido en Pagos y señas</small></section>
+<section>Egresos del taller<strong id="kpi-egresos">—</strong><small>Fijos, variables, insumos e inversiones</small></section>
+<section class="verde">Resultado del taller<strong id="kpi-resultado">—</strong><small>Cobrado menos egresos del taller</small></section>
+<section>Caja neta en mano<strong id="kpi-neto">—</strong><small id="kpi-retiros">Incluye retiros personales</small></section>
+</div>
+
+<div class="fin-grid">
+<section>
+<h2>Evolución de caja (6 meses)</h2>
+<div class="fin-leyenda"><span class="in">Cobrado</span><span class="out">Egresos</span></div>
+<div id="serie" class="fin-serie"></div>
+<div id="desglose" class="fin-desglose"></div>
+</section>
+
+<section>
+<h2>Egresos del mes (<span id="conteo-gastos">0</span>)</h2>
+<div class="fin-filtros">
+<input type="search" id="buscar" placeholder="Buscar gasto o detalle…" aria-label="Buscar egresos">
+<select id="filtro-cat" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select>
+</div>
+<ul id="lista-gastos" class="fin-lista"></ul>
+<p id="vacio-gastos" hidden>No hay egresos registrados en este mes.</p>
+</section>
+</div>
+</div>
+
+<dialog id="modal-gasto" class="fin-modal" aria-labelledby="titulo-gasto">
+<h2 id="titulo-gasto">Registrar egreso o gasto</h2>
+<form id="form-gasto">
+<label>Descripción *<input id="g-desc" maxlength="200" required placeholder="Ej. Luz del taller, compra mayorista, cajas"></label>
+<div class="campos">
+<label>Categoría<select id="g-cat" required></select></label>
+<label>Fecha<input id="g-fecha" type="date" required></label>
+</div>
+<div class="campos">
+<label>Importe (ARS) *<input id="g-importe" type="number" min="0.01" step="0.01" required placeholder="15000"></label>
+<label>Medio de pago<select id="g-medio" required></select></label>
+</div>
+<label>Notas (opcional)<input id="g-notas" maxlength="300" placeholder="Comprobante, proveedor o aclaración"></label>
+<p id="error-gasto" role="status"></p>
+<div class="fin-modal-pie">
+<button type="button" id="cancelar-gasto">Cancelar</button>
+<button class="primario" id="guardar-gasto">Guardar egreso</button>
+</div>
+</form>
+</dialog>
+</main></body></html>

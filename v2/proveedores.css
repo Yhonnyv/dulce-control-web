@@ -1,0 +1,30 @@
+.prv-cabeza{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:18px}
+.prv-cabeza h1{margin:0 0 4px}
+.prv-cabeza p{margin:0}
+.prv-acciones{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.prv-buscar{margin:16px 0 14px;max-width:420px}
+.prv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,295px),1fr));gap:16px}
+.prv-card{background:var(--card);border:1px solid var(--line);border-top:3px solid #c98b95;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.prv-card-top{display:flex;justify-content:space-between;align-items:start;gap:8px}
+.prv-card h3{margin:0;font-family:Georgia,serif;font-size:19px}
+.prv-rubro{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--accent);font-size:11px;font-weight:600}
+.prv-meta{font-size:13px;color:var(--muted);display:grid;gap:3px}
+.prv-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.prv-deuda{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.prv-deuda.ok{color:var(--green)}
+.prv-deuda.debe{color:#b87333}
+.prv-ops{display:flex;gap:6px;flex-wrap:wrap}
+.prv-ops button,.prv-ops a{padding:6px 10px;font-size:12px;border-radius:9px;text-decoration:none}
+.dc .gestion .prv-wa{background:#427558;color:#fff;border:1px solid #427558}
+.prv-ops button.borrar{color:#c04444}
+.prv-oc-lista{list-style:none;padding:0;margin:0}
+.prv-oc-lista li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.prv-oc-lista li:first-child{border-top:0}
+.prv-oc-lado{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prv-estado{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--soft);color:var(--accent)}
+.prv-estado.recibida{background:#e7f4ec;color:#2f6b47}
+body.dc.dark .prv-estado.recibida{background:#1f3829;color:#96d8ae}
+dialog.prv-modal{width:min(540px,calc(100vw - 24px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--text);padding:24px;box-shadow:0 24px 64px #21171440}
+dialog.prv-modal::backdrop{background:#21171470}
+dialog.prv-modal h2{margin:0 0 8px}
+.prv-modal-pie{display:flex;justify-content:flex-end;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
