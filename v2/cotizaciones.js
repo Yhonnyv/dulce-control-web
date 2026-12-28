@@ -239,24 +239,90 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             if(batch.length<250) break;
         }
         let page=0;
-        const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+        const pageSize=12;
+        const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+        const dmy=d=>d?String(d).slice(0,10).split("-").reverse().join("/"):"Sin fecha";
+        const estadoClase=e=>"badge-estado estado-"+norm(e||"borrador").replace(/[^a-z]+/g,"-");
         function render(){
           const search=norm($("#busqueda").value.trim()), state=$("#filtro").value;
-          const results=rows.filter(({id,propuesta:p})=>(state==="Todos" || p.estado===state) && norm([id,p.cliente,p.pedido].join(" ")).includes(search));
+          const results=rows.filter(({id,propuesta:p})=>(state==="Todos" || p.estado===state) && norm([id,p.cliente,p.pedido,p.tamano,p.decoracion].join(" ")).includes(search));
           if($("#orden").value==="antiguo") results.reverse();
           if($("#orden").value==="cliente") results.sort((a,b)=>a.propuesta.cliente.localeCompare(b.propuesta.cliente,"es"));
           if($("#orden").value==="precio") results.sort((a,b)=>b.propuesta.total-a.propuesta.total);
+          const totalPages=Math.max(1,Math.ceil(results.length/pageSize));
+          if(page>=totalPages) page=totalPages-1;
           $("#cantidad").textContent=results.length+" de "+rows.length+" presupuestos";
+          if($("#pagina-info")) $("#pagina-info").textContent=results.length ? "Página "+(page+1)+" de "+totalPages : "";
           $("#anterior").disabled=page===0;
-          $("#siguiente").disabled=(page+1)*12>=results.length;
+          $("#siguiente").disabled=(page+1)*pageSize>=results.length;
           status.replaceChildren();
-          if(!results.length) status.textContent="Sin presupuestos para esta búsqueda.";
-          for(const {id,propuesta:p} of results.slice(page*12,(page+1)*12)){
-            const card=element("article","");card.className="tarjeta col-md-4";
-            const link=element("a","Abrir presupuesto");link.href="vista-previa.html?id="+encodeURIComponent(id);
-            card.append(element("h2",p.pedido),element("p",p.cliente),element("p","#"+id.slice(0,8)+" · "+p.estado+" · "+money(p.total)),link);
-            status.append(card);
+          if(!results.length){
+            const empty=element("div",""); empty.className="vacio-pres";
+            empty.append(element("h2","No hay presupuestos con ese filtro"),element("p","Probá cambiar la búsqueda o creá un nuevo presupuesto desde cero o desde una plantilla."));
+            const cta=element("a","+ Nuevo presupuesto"); cta.href="nuevo-presupuesto.html"; cta.className="btn-nuevo";
+            empty.append(cta);
+            status.append(empty);
+            return;
           }
+          const wrap=element("div",""); wrap.className="tabla-wrap";
+          const table=element("table",""); table.className="tabla-pres";
+          const thead=document.createElement("thead");
+          const hrow=thead.insertRow();
+          for(const [label,cls] of [["Pedido / Cliente",""],["Entrega / Detalles",""],["Estado",""],["Total comercial","der"],["Acciones","der"]]){
+            const th=element("th",label); th.scope="col"; if(cls) th.className=cls;
+            hrow.append(th);
+          }
+          const tbody=document.createElement("tbody");
+          for(const {id,propuesta:p} of results.slice(page*pageSize,(page+1)*pageSize)){
+            const tr=tbody.insertRow();
+            const tdMain=tr.insertCell();
+            const h2=element("h2",p.pedido||"Sin título"); h2.className="pres-pedido";
+            const cli=element("div",p.cliente||"Sin cliente"); cli.className="pres-cliente";
+            const itemsCount=Array.isArray(p.lineas)?p.lineas.length:0;
+            const meta=element("div","#"+id.slice(0,8).toUpperCase()+(itemsCount?" · "+itemsCount+" ítem"+(itemsCount===1?"":"s"):"")); meta.className="pres-meta";
+            tdMain.append(h2,cli,meta);
+
+            const tdDeliv=tr.insertCell();
+            const ent=element("div","Entrega "+dmy(p.entrega)); ent.className="pres-entrega";
+            const detText=[p.porciones?p.porciones+" porc.":"",p.tamano||"",p.decoracion||""].filter(Boolean).join(" · ");
+            const det=element("div",detText||"—"); det.className="pres-detalles";
+            if(detText) det.title=detText;
+            tdDeliv.append(ent,det);
+
+            const tdState=tr.insertCell();
+            const badge=element("span",p.estado||"Borrador"); badge.className=estadoClase(p.estado);
+            tdState.append(badge);
+
+            const tdTotal=tr.insertCell(); tdTotal.className="der";
+            const tot=element("strong",money(p.total)); tot.className="pres-total";
+            const sub=element("small",(p.por_porcion?money(p.por_porcion)+" / porc.":"")+(p.precio_manual?" · manual":"")); sub.className="pres-sub";
+            tdTotal.append(tot,sub);
+
+            const tdOps=tr.insertCell(); tdOps.className="der";
+            const ops=element("div",""); ops.className="pres-acciones";
+            const open=element("a","Abrir"); open.className="btn-abrir"; open.href="vista-previa.html?id="+encodeURIComponent(id);
+            ops.append(open);
+            if(p.estado==="Borrador"){
+              const edit=element("a","Editar"); edit.className="btn-editar"; edit.href="nuevo-presupuesto.html?editar="+encodeURIComponent(id);
+              ops.append(edit);
+            }
+            const dup=element("button","Duplicar"); dup.type="button"; dup.className="btn-dup"; dup.title="Duplicar como borrador";
+            const dupKey=crypto.randomUUID();
+            dup.onclick=async()=>{
+              dup.disabled=true; dup.textContent="…";
+              try{
+                const newId=check(await db.rpc("duplicar_cotizacion",{origen:id,operacion_id:dupKey}));
+                location.assign("nuevo-presupuesto.html?editar="+encodeURIComponent(newId));
+              }catch{
+                dup.disabled=false; dup.textContent="Duplicar";
+              }
+            };
+            ops.append(dup);
+            tdOps.append(ops);
+          }
+          table.append(thead,tbody);
+          wrap.append(table);
+          status.append(wrap);
         }
         for(const id of ["#busqueda","#filtro","#orden"]) $(id).oninput=()=>{page=0;render();};
         $("#anterior").onclick=()=>{page--;render();};
@@ -373,15 +439,106 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         };
     }
     async function templates(){
-        const rows=check(await db.from("plantillas").select("id,nombre").order("nombre"));
-        const search=$("#buscar-plantilla"),list=$("#plantillas");
+        const rows=check(await db.from("plantillas").select("id,nombre,composicion").order("nombre"));
+        const search=$("#buscar-plantilla"),list=$("#plantillas"),summary=$("#resumen-plantillas");
+        const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+        const priceCache=new Map();
+        if(summary){
+            summary.textContent=rows.length+" plantilla"+(rows.length===1?"":"s")+" reutilizable"+(rows.length===1?"":"s")+" para cotizar en menos de 30 segundos.";
+        }
+        async function resolvePrice(t,node){
+            const comp=t.composicion||{};
+            const lineas=Array.isArray(comp.lineas)?comp.lineas.filter(l=>l&&l.id&&(l.tipo==="receta"||l.tipo==="material")&&Number(l.cantidad)>0).map(l=>({tipo:l.tipo,id:l.id,cantidad:Number(l.cantidad)})):[];
+            if(!lineas.length){ node.textContent="Sin recetas"; return; }
+            if(priceCache.has(t.id)){ node.textContent=priceCache.get(t.id); return; }
+            try{
+                const {data,error}=await db.rpc("calcular_cotizacion",{
+                    lineas,
+                    factor:Math.max(1,Number(comp.factor)||1),
+                    trabajo:Math.max(0,Number(comp.trabajo)||0),
+                    porciones:Math.max(1,Math.round(Number(comp.porciones)||1))
+                });
+                const label=!error&&data?.total!=null ? money(data.total) : "Revisar recetas";
+                priceCache.set(t.id,label);
+                if(node.isConnected!==false) node.textContent=label;
+            }catch{
+                priceCache.set(t.id,"Ver en presupuesto");
+                if(node.isConnected!==false) node.textContent="Ver en presupuesto";
+            }
+        }
         function render(){
             list.replaceChildren();
-            for(const t of rows.filter(t=>t.nombre.toLowerCase().includes(search.value.trim().toLowerCase()))){
-                const a=element("a",t.nombre);a.href="nuevo-presupuesto.html?plantilla="+t.id;
-                const card=element("article","");card.className="tarjeta";card.append(a);list.append(card);
+            const q=norm(search.value.trim());
+            const filtered=rows.filter(t=>{
+                if(!q) return true;
+                const c=t.composicion||{};
+                const comps=Array.isArray(c.lineas)?c.lineas.map(l=>l.nombre||"").join(" "):"";
+                return norm([t.nombre,c.tamano,c.decoracion,comps].join(" ")).includes(q);
+            });
+            status.textContent=rows.length ? filtered.length+" de "+rows.length+" plantillas" : "";
+            if(!filtered.length){
+                const empty=element("div",""); empty.className="vacio-plantillas";
+                empty.append(
+                    element("h2",rows.length?"No hay plantillas con esa búsqueda":"Todavía no guardaste plantillas"),
+                    element("p",rows.length?"Probá con otro nombre o borrá el filtro.":"Abrí cualquier presupuesto y usá «Guardar plantilla» para reutilizarlo en segundos.")
+                );
+                const go=element("a",rows.length?"Ver presupuestos":"Ir a presupuestos");
+                go.href="presupuestos.html"; go.className="btn-nuevo";
+                empty.append(go);
+                list.append(empty);
+                return;
             }
-            status.textContent=list.children.length?"":"Sin plantillas para mostrar.";
+            for(const t of filtered){
+                const c=t.composicion||{};
+                const lineas=Array.isArray(c.lineas)?c.lineas:[];
+                const card=element("article",""); card.className="tpl-card";
+
+                const top=element("div",""); top.className="tpl-top";
+                const metaText=[c.porciones?c.porciones+" porciones":"",c.tamano||""].filter(Boolean).join(" · ") || "Plantilla reutilizable";
+                const meta=element("span",metaText); meta.className="tpl-meta";
+                const badge=element("span",lineas.length+" ítem"+(lineas.length===1?"":"s")); badge.className="tpl-badge";
+                top.append(meta,badge);
+
+                const title=element("h2",t.nombre);
+                card.append(top,title);
+
+                if(c.decoracion){
+                    const desc=element("p",c.decoracion); desc.className="tpl-desc";
+                    card.append(desc);
+                }
+
+                if(lineas.length){
+                    const chips=element("div",""); chips.className="tpl-chips";
+                    for(const l of lineas.slice(0,3)){
+                        const ch=element("span",l.nombre||"Componente"); ch.className="tpl-chip";
+                        chips.append(ch);
+                    }
+                    if(lineas.length>3){
+                        const more=element("span","+"+(lineas.length-3)+" más"); more.className="tpl-chip";
+                        chips.append(more);
+                    }
+                    card.append(chips);
+                }
+
+                const foot=element("div",""); foot.className="tpl-pie";
+                const left=element("div","");
+                const pLabel=element("span","Referencia actual"); pLabel.className="tpl-precio-label";
+                const pVal=element("strong",priceCache.get(t.id)||"Calculando…"); pVal.className="tpl-precio";
+                left.append(pLabel,pVal);
+
+                const extraParts=[c.factor?"×"+c.factor:"",Number(c.trabajo)>0?"MO "+money(Number(c.trabajo)):""].filter(Boolean);
+                const right=element("div",extraParts.join(" · ")); right.className="tpl-extra";
+                foot.append(left,right);
+                card.append(foot);
+
+                const cta=element("a","Usar en presupuesto →");
+                cta.className="tpl-cta";
+                cta.href="nuevo-presupuesto.html?plantilla="+encodeURIComponent(t.id);
+                card.append(cta);
+
+                list.append(card);
+                resolvePrice(t,pVal);
+            }
         }
         search.oninput=render;render();
     }

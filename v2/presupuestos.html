@@ -5,43 +5,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Presupuestos | Dulce Control</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="estilos-base.css">
-    <link rel="stylesheet" href="1.css">
+    <link rel="stylesheet" href="interfaz.css?v=fecha1">
+    <link rel="stylesheet" href="1.css?v=studio1">
     <script defer src="../config.js"></script>
     <script defer src="../supabase.js"></script>
-    <script defer src="cotizaciones.js"></script>
+    <script defer src="cotizaciones.js?v=studio1"></script>
     <script defer src="interfaz.js?v=mod2"></script>
-<script defer src="acceso.js"></script>
-<link rel="stylesheet" href="interfaz.css?v=fecha1"></head>
-<body class="dc">
+    <script defer src="acceso.js"></script>
+</head>
+<body class="dc presupuestos-vista">
     <header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
     <div class="d-flex">
+        <main class="contenido flex-grow-1">
+            <section class="enc-pres">
+                <div>
+                    <h1>Presupuestos y cotizaciones</h1>
+                    <p>Cada propuesta, en orden. Creá, enviá y seguí tus presupuestos · <a href="catalogos.html">Recetas, ingredientes y materiales</a></p>
+                </div>
+                <div class="enc-acciones">
+                    <a href="plantillas.html" class="btn-sec">Usar plantilla</a>
+                    <a href="nuevo-presupuesto.html" class="btn-nuevo">+ Nuevo presupuesto</a>
+                </div>
+            </section>
 
-    
+            <section class="filtros-pres" aria-label="Filtros de presupuestos">
+                <label class="campo-lupa">
+                    <span class="visually-hidden">Buscar por cliente, pedido o número</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input type="search" id="busqueda" placeholder="Buscar por número, cliente o pedido...">
+                </label>
+                <label class="campo-sel">
+                    <span class="visually-hidden">Estado</span>
+                    <select id="filtro" aria-label="Estado"><option value="Todos">Todos los estados</option><option>Borrador</option><option>Pendiente</option><option>Aprobado</option><option>Rechazado</option><option>Vencido</option></select>
+                </label>
+                <label class="campo-sel">
+                    <span class="visually-hidden">Orden</span>
+                    <select id="orden" aria-label="Orden"><option value="reciente">Más recientes</option><option value="antiguo">Más antiguos</option><option value="precio">Mayor precio</option><option value="cliente">Cliente A–Z</option></select>
+                </label>
+                <p id="cantidad" class="conteo-pres" role="status"></p>
+            </section>
 
-    <main class="contenido flex-grow-1">
+            <section id="listado" class="listado-pres" aria-label="Listado de presupuestos"></section>
 
-        <section class="row encabezado">
-            <div class="col-md-8">
-                <h1>Presupuestos</h1><a href="catalogos.html">Recetas, ingredientes y materiales</a>
-                <p>Cada propuesta, en orden. Creá, enviá y seguí tus presupuestos.</p>
-            </div>
-            <div class="col-md-4 derecha">
-                <a href="nuevo-presupuesto.html" class="btn-nuevo">+ Nuevo presupuesto</a>
-            </div>
-        </section>
-
-        <div class="d-flex flex-wrap gap-2 mb-3">
-            <label>Buscar por cliente, pedido o número <input class="form-control" type="search" id="busqueda"></label>
-            <label>Estado <select class="form-select" id="filtro"><option>Todos</option><option>Borrador</option><option>Pendiente</option><option>Aprobado</option><option>Rechazado</option><option>Vencido</option></select></label>
-            <label>Orden <select class="form-select" id="orden"><option value="reciente">Más recientes</option><option value="antiguo">Más antiguos</option><option value="precio">Mayor precio</option><option value="cliente">Cliente A–Z</option></select></label>
-        </div>
-        <p id="cantidad" role="status"></p>
-        <section class="row" id="listado"></section>
-        <nav aria-label="Páginas del listado"><button id="anterior">Anterior</button> <button id="siguiente">Siguiente</button></nav>
-    </main>
-
+            <nav class="paginacion-pres" aria-label="Páginas del listado">
+                <button type="button" id="anterior">← Anterior</button>
+                <span id="pagina-info" class="pagina-info"></span>
+                <button type="button" id="siguiente">Siguiente →</button>
+            </nav>
+        </main>
     </div>
 </body>
 </html>
