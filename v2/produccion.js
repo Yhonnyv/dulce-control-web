@@ -39,11 +39,40 @@ export function cargaTotalMinutos(pedidos){
 export async function estados(db){
  const map=new Map();
  for(let i=0;;i+=250){
-  const {data,error}=await db.from('produccion_dc').select('presupuesto_id,etapa,version,duracion_minutos,eliminado,sena_devuelta').order('presupuesto_id').range(i,i+249);
+  const {data,error}=await db.from('produccion_dc').select('presupuesto_id,etapa,version,duracion_minutos,eliminado,eliminado_en,etapa_previa,purgado_papelera,sena_devuelta').order('presupuesto_id').range(i,i+249);
   if(error)throw error;
   for(const row of data)map.set(row.presupuesto_id,row);
   if(data.length<250)return map;
  }
+}
+
+export const HORAS_PAPELERA=48;
+
+export function tiempoRestantePapelera(eliminadoEn,nowMs=Date.now()){
+ const ts=Date.parse(eliminadoEn||'');
+ if(!Number.isFinite(ts))return 'Hasta 48 h';
+ const restMin=Math.ceil((ts+HORAS_PAPELERA*3600000-nowMs)/60000);
+ if(restMin<=0)return 'Por borrarse';
+ const h=Math.floor(restMin/60),m=restMin%60;
+ if(!h)return 'Quedan '+m+' min';
+ return m?'Quedan '+h+' h '+m+' min':'Quedan '+h+' h';
+}
+
+export function obtenerPapelera(rows,map,nowMs=Date.now()){
+ const out=[];
+ for(const p of rows||[]){
+  const saved=map.get(p.id);
+  if(!saved?.eliminado||saved.purgado_papelera)continue;
+  const ts=Date.parse(saved.eliminado_en||'');
+  if(Number.isFinite(ts)&&ts+HORAS_PAPELERA*3600000<=nowMs)continue;
+  out.push({
+   ...p,
+   etapa_previa:saved.etapa_previa||'Confirmado',
+   eliminado_en:saved.eliminado_en||null,
+   sena_devuelta:saved.sena_devuelta??null
+  });
+ }
+ return out.sort((a,b)=>(b.eliminado_en||'').localeCompare(a.eliminado_en||''));
 }
 
 export function separar(rows,map){
@@ -100,4 +129,17 @@ export async function eliminarPedido(db,p,devolvioSena=null){
  const {data,error}=await db.rpc('eliminar_pedido_dc',{origen:p.id,devolvio_sena:devolvioSena});
  if(error)throw Error(error.message||'No se pudo eliminar el pedido.');
  return data??true;
+}
+
+export async function restaurarPedido(db,p){
+ if(!p?.id)throw Error('Pedido inválido');
+ const {data,error}=await db.rpc('restaurar_pedido_dc',{origen:p.id});
+ if(error)throw Error(error.message||'No se pudo restaurar el pedido.');
+ return data;
+}
+
+export async function purgarPapelera(db,id=null){
+ const {data,error}=await db.rpc('purgar_papelera_pedidos_dc',{origen:id});
+ if(error)throw Error(error.message||'No se pudo vaciar la papelera.');
+ return Number(data)||0;
 }

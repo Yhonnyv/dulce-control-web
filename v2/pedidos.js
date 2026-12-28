@@ -1,7 +1,7 @@
 ﻿document.addEventListener('dulce:sesion',async({detail:db})=>{
  const $=id=>document.getElementById(id);
  const msg=$('mensaje'),board=$('tablero'),table=$('tabla'),picker=$('aprobados');
- const [{leer},{etapas,duraciones,formatearDuracion,cargaTotalMinutos,estados,separar,guardar,guardarDuracion,eliminarPedido}]=await Promise.all([import('./resumen.js'),import('./produccion.js')]);
+ const [{leer},{etapas,duraciones,formatearDuracion,cargaTotalMinutos,tiempoRestantePapelera,obtenerPapelera,estados,separar,guardar,guardarDuracion,eliminarPedido,restaurarPedido,purgarPapelera}]=await Promise.all([import('./resumen.js'),import('./produccion.js')]);
  const {balance,movimientos,pesos}=await import('./cobros.js');
  let payments=null;
  function paymentLink(parent,p){
@@ -10,7 +10,7 @@
   const {cobrado,resta}=balance(p,payments);
   a.textContent='Cobrado '+pesos(cobrado)+(p.etapa==='Cancelado'?'':resta?' · Resta '+pesos(resta):' · Saldado');
  }
- let orders=[],available=[],busy=false,dragged=null,deleteTarget=null,deleteCobrado=0,mode=localStorage.getItem('dc2-vista')==='tabla'?'tabla':'tablero';
+ let orders=[],available=[],trash=[],busy=false,dragged=null,deleteTarget=null,deleteCobrado=0,mode=localStorage.getItem('dc2-vista')==='tabla'?'tabla':'tablero';
  const money=n=>n.toLocaleString('es-AR',{style:'currency',currency:'ARS'});
  const date=p=>p.entrega?p.entrega.split('-').reverse().join('/'):'Sin fecha';
  const code=p=>'PED-'+p.id.slice(0,6).toUpperCase();
@@ -155,6 +155,48 @@
   $('modal-eliminar').showModal();
  }
  $('elim-cancelar').onclick=()=>$('modal-eliminar').close();
+ function renderPapelera(){
+  $('papelera-titulo').textContent='Papelera de pedidos ('+trash.length+') · Retención 48 h';
+  const ul=$('lista-papelera');
+  ul.replaceChildren();
+  $('papelera-vacia').hidden=trash.length>0;
+  for(const item of trash){
+   const li=document.createElement('li');
+   const info=document.createElement('div');
+   const title=add(info,'strong',code(item)+' · '+(item.cliente||'Sin cliente')+' — '+item.pedido);
+   title.style.display='block';
+   const senaTxt=item.sena_devuelta===false?'Seña retenida':item.sena_devuelta===true?'Seña devuelta':'Sin cobros';
+   const meta=add(info,'div',[date(item),money(item.total),senaTxt,tiempoRestantePapelera(item.eliminado_en)].join(' · '));
+   meta.className='papelera-meta';
+   const ops=document.createElement('div');ops.className='papelera-ops';
+   const resBtn=add(ops,'button','Restaurar');resBtn.type='button';resBtn.className='restaurar-btn';
+   resBtn.onclick=()=>restore(item);
+   const delBtn=add(ops,'button','Borrar definitivamente');delBtn.type='button';delBtn.className='eliminar-pedido';
+   delBtn.onclick=()=>purgeOne(item);
+   li.append(info,ops);
+   ul.append(li);
+  }
+ }
+ async function restore(p){
+  if(!p||busy)return;
+  busy=true;msg.textContent='Restaurando pedido…';
+  try{
+   const res=await restaurarPedido(db,p);
+   busy=false;
+   await load();
+   msg.textContent=code(p)+' restaurado en «'+res.etapa+'».'+(res.tenia_sena_anulada?' Si habías anulado la seña al borrarlo, podés volver a registrarla en Pagos y señas.':'');
+  }catch(err){busy=false;msg.textContent=err.message}
+ }
+ async function purgeOne(p){
+  if(!p||busy||!confirm('¿Borrar definitivamente «'+code(p)+' · '+p.pedido+'»? Esta acción no se puede deshacer.'))return;
+  busy=true;msg.textContent='Borrando definitivamente…';
+  try{
+   await purgarPapelera(db,p.id);
+   busy=false;
+   await load();
+   msg.textContent=code(p)+' borrado definitivamente.';
+  }catch(err){busy=false;msg.textContent=err.message}
+ }
  $('form-eliminar').onsubmit=async e=>{
   e.preventDefault();
   if(!deleteTarget||busy)return;
@@ -164,27 +206,28 @@
    if(!choice){$('elim-error').textContent='Elegí si la seña se devolvió o se retuvo.';return}
    devolvioSena=choice==='devuelta';
   }
-  busy=true;$('elim-confirmar').disabled=true;$('elim-error').textContent='Eliminando pedido…';
+  busy=true;$('elim-confirmar').disabled=true;$('elim-error').textContent='Enviando a la papelera…';
   try{
    const target=deleteTarget;
    await eliminarPedido(db,target,devolvioSena);
-   orders=orders.filter(x=>x.id!==target.id);
-   payments=await movimientos(db).catch(()=>payments);
    $('modal-eliminar').close();
-   populate();render();
-   msg.textContent=code(target)+' eliminado de Pedidos, Calendario, Resumen e Inicio.'
-    +(deleteCobrado>0?(devolvioSena?' La seña fue anulada y no se contabiliza.':' La seña retenida sigue contabilizada en Pagos y señas.'):'');
-  }catch(err){$('elim-error').textContent=err.message}
-  finally{busy=false;$('elim-confirmar').disabled=false}
+   busy=false;
+   await load();
+   msg.textContent=code(target)+' enviado a la papelera por 48 h (quitado de Calendario, Resumen e Inicio).'
+    +(deleteCobrado>0?(devolvioSena?' La seña fue anulada.':' La seña retenida sigue contabilizada en Pagos y señas.'):'');
+  }catch(err){busy=false;$('elim-error').textContent=err.message}
+  finally{$('elim-confirmar').disabled=false}
  };
  async function load(){
   if(busy)return;
   busy=true;msg.textContent='Cargando pedidos…';
   try{
+   await Promise.resolve(purgarPapelera(db)).catch(()=>0);
    const [rows,map,moves]=await Promise.all([leer(db),estados(db),movimientos(db).catch(()=>null)]);payments=moves;
    const result=separar(rows,map);
    orders=result.pedidos;available=result.pendientes;
-   render();msg.textContent='';
+   trash=obtenerPapelera(rows,map);
+   render();renderPapelera();msg.textContent='';
   }catch{msg.textContent='No se pudieron cargar los pedidos. Revisá la conexión y que Pedidos.sql esté aplicado.'}
   finally{busy=false;populate()}
  }

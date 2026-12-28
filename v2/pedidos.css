@@ -46,6 +46,15 @@ dialog.modal-eliminar h2{margin:0 0 8px}
 #elim-error{color:#c04444;font-weight:600;margin:8px 0}
 .elim-pie{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 #produccion .eliminar-confirmar{background:#ad3040;color:#fff;border-color:#ad3040}
+.papelera-box{margin-top:20px;padding:14px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.papelera-box summary{cursor:pointer;font-weight:600;color:var(--text)}
+.papelera-nota{font-size:13px;margin:10px 0 12px!important}
+#lista-papelera{list-style:none;padding:0;margin:0}
+#lista-papelera li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.papelera-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.papelera-ops{display:flex;gap:8px;flex-wrap:wrap}
+.papelera-ops button{padding:6px 12px;font-size:12px}
+#produccion .papelera-ops .restaurar-btn{background:var(--soft);color:var(--accent);border-color:var(--line);font-weight:600}
 #tabla{overflow:auto}
 #tabla table{border-collapse:collapse;background:var(--card);width:100%;font-size:14px}
 #tabla th,#tabla td{text-align:left;padding:12px;border-bottom:1px solid var(--line)}

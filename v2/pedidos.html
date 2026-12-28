@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pedidos y producción · Dulce Control 2.0</title>
-<link rel="stylesheet" href="pedidos.css?v=sena1">
+<link rel="stylesheet" href="pedidos.css?v=papelera1">
 <script defer src="../config.js"></script>
 <script defer src="../supabase.js"></script>
-<script defer src="pedidos.js?v=sena1"></script>
+<script defer src="pedidos.js?v=papelera1"></script>
 <script defer src="interfaz.js?v=cat1"></script>
 <script defer src="acceso.js"></script>
 <link rel="stylesheet" href="interfaz.css"></head>
@@ -24,7 +24,13 @@
 <select id="filtrar" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><span id="carga-total" class="carga-total"></span><button id="actualizar">Actualizar</button></div>
 <p id="mensaje" role="status"></p><p id="vacio" hidden></p>
 <div id="tablero" tabindex="0" role="region" aria-label="Tablero de producción"></div><div id="tabla" hidden></div>
-<p>El estado organiza el trabajo del taller. Tocá el saldo para registrar cobros. Al eliminar un pedido, también desaparece del Calendario, Resumen e Inicio.</p>
+<p>El estado organiza el trabajo del taller. Tocá el saldo para registrar cobros. Al eliminar un pedido, pasa a la papelera por 48 horas y desaparece del Calendario, Resumen e Inicio.</p>
+<details id="papelera-box" class="papelera-box">
+<summary id="papelera-titulo">Papelera de pedidos (0) · Retención 48 h</summary>
+<p class="papelera-nota">Los pedidos eliminados se guardan 48 horas por si necesitás restaurarlos. Pasado ese plazo se borran por completo (las señas retenidas se conservan contabilizadas en Pagos y señas).</p>
+<ul id="lista-papelera"></ul>
+<p id="papelera-vacia" hidden>La papelera está vacía.</p>
+</details>
 <dialog id="modal-eliminar" class="modal-eliminar" aria-labelledby="elim-titulo">
 <h2 id="elim-titulo">Eliminar pedido</h2>
 <p id="elim-detalle"></p>
