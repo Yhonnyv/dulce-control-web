@@ -39,7 +39,7 @@ export function cargaTotalMinutos(pedidos){
 export async function estados(db){
  const map=new Map();
  for(let i=0;;i+=250){
-  const {data,error}=await db.from('produccion_dc').select('presupuesto_id,etapa,version,duracion_minutos').order('presupuesto_id').range(i,i+249);
+  const {data,error}=await db.from('produccion_dc').select('presupuesto_id,etapa,version,duracion_minutos,eliminado,sena_devuelta').order('presupuesto_id').range(i,i+249);
   if(error)throw error;
   for(const row of data)map.set(row.presupuesto_id,row);
   if(data.length<250)return map;
@@ -51,6 +51,7 @@ export function separar(rows,map){
  for(const p of rows){
   if(p.estado!=='Aprobado')continue;
   const saved=map.get(p.id);
+  if(saved?.eliminado)continue;
   if(saved){
    const item={...p,etapa:saved.etapa,version:saved.version};
    if(saved.duracion_minutos!==undefined)item.duracion_minutos=saved.duracion_minutos;
@@ -94,9 +95,9 @@ export async function guardarDuracion(db,p,duracion){
  return data;
 }
 
-export async function eliminarPedido(db,p){
+export async function eliminarPedido(db,p,devolvioSena=null){
  if(!p?.id)throw Error('Pedido inválido');
- const {error}=await db.rpc('eliminar_pedido_dc',{origen:p.id});
+ const {data,error}=await db.rpc('eliminar_pedido_dc',{origen:p.id,devolvio_sena:devolvioSena});
  if(error)throw Error(error.message||'No se pudo eliminar el pedido.');
- return true;
+ return data??true;
 }

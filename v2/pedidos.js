@@ -10,7 +10,7 @@
   const {cobrado,resta}=balance(p,payments);
   a.textContent='Cobrado '+pesos(cobrado)+(p.etapa==='Cancelado'?'':resta?' · Resta '+pesos(resta):' · Saldado');
  }
- let orders=[],available=[],busy=false,dragged=null,mode=localStorage.getItem('dc2-vista')==='tabla'?'tabla':'tablero';
+ let orders=[],available=[],busy=false,dragged=null,deleteTarget=null,deleteCobrado=0,mode=localStorage.getItem('dc2-vista')==='tabla'?'tabla':'tablero';
  const money=n=>n.toLocaleString('es-AR',{style:'currency',currency:'ARS'});
  const date=p=>p.entrega?p.entrega.split('-').reverse().join('/'):'Sin fecha';
  const code=p=>'PED-'+p.id.slice(0,6).toUpperCase();
@@ -134,20 +134,49 @@
  }
  async function remove(p){
   if(!p||busy)return;
-  if(!confirm('¿Eliminar «'+code(p)+' · '+p.pedido+'» de Pedidos y producción? El presupuesto aprobado se conserva en Presupuestos.'))return;
-  busy=true;msg.textContent='Eliminando pedido…';
-  try{
-   await eliminarPedido(db,p);
-   orders=orders.filter(x=>x.id!==p.id);
-   const restored={...p};
-   delete restored.etapa;delete restored.version;delete restored.duracion_minutos;
-   available.push(restored);
-   available.sort((a,b)=>(a.entrega||'').localeCompare(b.entrega||''));
-   populate();render();
-   msg.textContent=code(p)+' eliminado del tablero.';
-  }catch(e){msg.textContent=e.message}
-  finally{busy=false}
+  if(!payments){
+   try{payments=await movimientos(db)}catch{payments=null}
+  }
+  const cobrado=payments?balance(p,payments).cobrado:0;
+  deleteTarget=p;
+  deleteCobrado=cobrado;
+  $('elim-titulo').textContent='Eliminar '+code(p);
+  $('elim-detalle').textContent=[p.cliente,p.pedido,date(p)].filter(Boolean).join(' · ');
+  $('elim-error').textContent='';
+  $('form-eliminar').reset();
+  if(cobrado>0){
+   $('elim-sena-box').hidden=false;
+   $('elim-sin-pagos').hidden=true;
+   $('elim-cobrado').textContent='Este pedido tiene '+pesos(cobrado)+' cobrados (seña / abonos). ¿Se devolvió la seña al cliente?';
+  }else{
+   $('elim-sena-box').hidden=true;
+   $('elim-sin-pagos').hidden=false;
+  }
+  $('modal-eliminar').showModal();
  }
+ $('elim-cancelar').onclick=()=>$('modal-eliminar').close();
+ $('form-eliminar').onsubmit=async e=>{
+  e.preventDefault();
+  if(!deleteTarget||busy)return;
+  let devolvioSena=null;
+  if(deleteCobrado>0){
+   const choice=$('form-eliminar').querySelector('input[name="sena"]:checked')?.value;
+   if(!choice){$('elim-error').textContent='Elegí si la seña se devolvió o se retuvo.';return}
+   devolvioSena=choice==='devuelta';
+  }
+  busy=true;$('elim-confirmar').disabled=true;$('elim-error').textContent='Eliminando pedido…';
+  try{
+   const target=deleteTarget;
+   await eliminarPedido(db,target,devolvioSena);
+   orders=orders.filter(x=>x.id!==target.id);
+   payments=await movimientos(db).catch(()=>payments);
+   $('modal-eliminar').close();
+   populate();render();
+   msg.textContent=code(target)+' eliminado de Pedidos, Calendario, Resumen e Inicio.'
+    +(deleteCobrado>0?(devolvioSena?' La seña fue anulada y no se contabiliza.':' La seña retenida sigue contabilizada en Pagos y señas.'):'');
+  }catch(err){$('elim-error').textContent=err.message}
+  finally{busy=false;$('elim-confirmar').disabled=false}
+ };
  async function load(){
   if(busy)return;
   busy=true;msg.textContent='Cargando pedidos…';

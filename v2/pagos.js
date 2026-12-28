@@ -10,7 +10,10 @@
   const p=selected();
   $('historial').replaceChildren();
   form.hidden=!p||p.resta<=0||p.etapa==='Cancelado';
-  $('detalle').textContent=p?[p.pedido,p.etapa,'Total '+pesos(Math.round(p.total*100)),'Cobrado '+pesos(p.cobrado),p.etapa==='Cancelado'?'Revisá los cobros si corresponde devolver dinero.':'Resta '+pesos(p.resta)].join(' · '):'Agregá un pedido en Pedidos y producción.';
+  const estadoLabel=p?.eliminado
+   ?(p.sena_devuelta===false?'Eliminado · Seña retenida (contabilizada)':p.sena_devuelta===true?'Eliminado · Seña devuelta (anulada)':'Eliminado')
+   :p?.etapa;
+  $('detalle').textContent=p?[p.pedido,estadoLabel,'Total '+pesos(Math.round(p.total*100)),'Cobrado '+pesos(p.cobrado),p.etapa==='Cancelado'?(p.sena_devuelta===false?'La seña retenida suma en Cobros registrados y no genera deuda pendiente.':'Revisá los cobros si corresponde devolver dinero.'):'Resta '+pesos(p.resta)].join(' · '):'Agregá un pedido en Pedidos y producción.';
   if(!p)return;
   $('importe').value='';$('importe').max=(p.resta/100).toFixed(2);
   $('tipo').value=p.cobrado?'Abono':'Seña';
@@ -31,7 +34,7 @@
   rows=await cuentas(db);
   const r=resumen(rows);
   $('cobrado').textContent=pesos(r.cobrado);$('pendiente').textContent=pesos(r.resta);
-  pick.replaceChildren(...rows.map(p=>new Option([p.cliente,p.pedido,p.entrega,p.id.slice(0,6)].join(' · '),p.id)));
+  pick.replaceChildren(...rows.map(p=>new Option([p.cliente,p.pedido,p.entrega,p.eliminado?(p.sena_devuelta===false?'Seña retenida':'Eliminado'):p.id.slice(0,6)].join(' · '),p.id)));
   if(rows.some(p=>p.id===id))pick.value=id;
   pick.disabled=!rows.length;draw();
  }

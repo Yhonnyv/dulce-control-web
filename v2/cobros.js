@@ -25,7 +25,18 @@ export async function movimientos(db){
 }
 export async function cuentas(db){
  const [rows,map,list]=await Promise.all([leer(db),estados(db),movimientos(db)]);
- return separar(rows,map).pedidos.map(p=>balance(p,list));
+ const activos=separar(rows,map).pedidos;
+ const activosIds=new Set(activos.map(p=>p.id));
+ const conPagos=new Set(list.map(m=>m.pedido_id));
+ const canceladosConPagos=[];
+ for(const p of rows){
+  if(activosIds.has(p.id)||!conPagos.has(p.id))continue;
+  const saved=map.get(p.id);
+  if(saved?.eliminado||p.estado==='Cancelado'){
+   canceladosConPagos.push({...p,etapa:'Cancelado',eliminado:true,sena_devuelta:saved?.sena_devuelta??p.sena_devuelta??null});
+  }
+ }
+ return [...activos,...canceladosConPagos].map(p=>balance(p,list));
 }
 export function resumen(rows){
  return rows.reduce((r,p)=>({cobrado:r.cobrado+p.cobrado,resta:r.resta+(p.etapa==='Cancelado'?0:p.resta)}),{cobrado:0,resta:0});

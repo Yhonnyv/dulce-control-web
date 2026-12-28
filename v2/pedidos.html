@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pedidos y producción · Dulce Control 2.0</title>
-<link rel="stylesheet" href="pedidos.css?v=duracion1">
+<link rel="stylesheet" href="pedidos.css?v=sena1">
 <script defer src="../config.js"></script>
 <script defer src="../supabase.js"></script>
-<script defer src="pedidos.js?v=duracion1"></script>
+<script defer src="pedidos.js?v=sena1"></script>
 <script defer src="interfaz.js?v=cat1"></script>
 <script defer src="acceso.js"></script>
 <link rel="stylesheet" href="interfaz.css"></head>
@@ -24,5 +24,22 @@
 <select id="filtrar" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><span id="carga-total" class="carga-total"></span><button id="actualizar">Actualizar</button></div>
 <p id="mensaje" role="status"></p><p id="vacio" hidden></p>
 <div id="tablero" tabindex="0" role="region" aria-label="Tablero de producción"></div><div id="tabla" hidden></div>
-<p>El estado organiza el trabajo del taller. Tocá el saldo para registrar cobros. El presupuesto aprobado se conserva.</p>
+<p>El estado organiza el trabajo del taller. Tocá el saldo para registrar cobros. Al eliminar un pedido, también desaparece del Calendario, Resumen e Inicio.</p>
+<dialog id="modal-eliminar" class="modal-eliminar" aria-labelledby="elim-titulo">
+<h2 id="elim-titulo">Eliminar pedido</h2>
+<p id="elim-detalle"></p>
+<form id="form-eliminar">
+<div id="elim-sena-box" class="elim-sena-box" hidden>
+<p id="elim-cobrado"></p>
+<label class="elim-opcion"><input type="radio" name="sena" value="retenida"> <span><strong>No, la seña se retuvo</strong><small>Se elimina el pedido del calendario, resumen e inicio, pero la seña sigue contabilizada en Pagos y señas.</small></span></label>
+<label class="elim-opcion"><input type="radio" name="sena" value="devuelta"> <span><strong>Sí, se devolvió la seña</strong><small>Se elimina el pedido y se anula el cobro para que no se contabilice en Pagos y señas.</small></span></label>
+</div>
+<p id="elim-sin-pagos" hidden>Este pedido no tiene cobros registrados. Se eliminará de Pedidos, Calendario, Resumen e Inicio.</p>
+<p id="elim-error" role="status"></p>
+<div class="elim-pie">
+<button type="button" id="elim-cancelar">Cancelar</button>
+<button class="eliminar-confirmar" id="elim-confirmar">Confirmar eliminación</button>
+</div>
+</form>
+</dialog>
 </main></body></html>

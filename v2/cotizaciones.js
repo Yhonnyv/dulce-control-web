@@ -282,6 +282,22 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         if(p.estado==="Borrador"){
             const edit=element("a","Editar borrador");edit.href="nuevo-presupuesto.html?editar="+id;actions.append(edit);
         }
+        if(p.estado==="Aprobado"){
+            const cancelBtn=element("button","Eliminar pedido");cancelBtn.type="button";
+            cancelBtn.onclick=async()=>{
+                if(!confirm("¿Eliminar este pedido? Dejará de aparecer en Pedidos, Calendario, Resumen e Inicio."))return;
+                cancelBtn.disabled=true;
+                try{
+                    const res=await db.rpc("eliminar_pedido_dc",{origen:id,devolvio_sena:null});
+                    if(res.error?.message?.includes("devolvió la seña")){
+                        const dev=confirm("Este pedido tiene seña o cobros registrados.\n\nAceptar = SÍ, se devolvió la seña (anular cobro).\nCancelar = NO, se retuvo la seña (seguir contabilizándola en Pagos).");
+                        check(await db.rpc("eliminar_pedido_dc",{origen:id,devolvio_sena:dev}));
+                    }else if(res.error) throw Error(res.error.message);
+                    location.reload();
+                }catch(error){status.textContent=error.message;cancelBtn.disabled=false;}
+            };
+            actions.append(cancelBtn);
+        }
         const copy=element("button","Duplicar");const copyKey=crypto.randomUUID();actions.append(copy);
         copy.onclick=async()=>{
             copy.disabled=true;
