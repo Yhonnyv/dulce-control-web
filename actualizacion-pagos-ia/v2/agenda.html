@@ -1,0 +1,40 @@
+﻿<!DOCTYPE html>
+<html lang="es" hidden>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda | Dulce Control</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="estilos-base.css">
+    <link rel="stylesheet" href="agenda.css">
+    <script defer src="../config.js"></script>
+    <script defer src="../supabase.js"></script>
+    <script defer src="agenda.js?v=pedidos1"></script>
+    <script defer src="interfaz.js?v=pagosia"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css"></head>
+<body class="dc">
+    <header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+    <div class="d-flex">
+
+    
+
+    <main class="contenido flex-grow-1">
+        <h1 id="titulo"></h1>
+        <div class="periodo">
+            <button id="antes" aria-label="Mes anterior">&lsaquo;</button>
+            <input type="month" id="selector" aria-label="Seleccionar mes y año"><strong class="visualmente-oculto" id="mes" aria-live="polite"></strong>
+            <button id="despues" aria-label="Mes siguiente">&rsaquo;</button>
+            <button id="hoy">Mes actual</button>
+            <a id="alternar"></a><a class="crear" href="nuevo-presupuesto.html">+ Nuevo presupuesto</a>
+        </div>
+        <p id="aviso" role="status">Cargando pedidos…</p>
+        <div id="panel"></div>
+    </main>
+
+    </div>
+</body>
+</html>
+
+

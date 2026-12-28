@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" hidden>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vista previa del presupuesto</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="estilos-base.css">
+    <link rel="stylesheet" href="vista_previa_style.css">
+    <script defer src="../config.js"></script>
+    <script defer src="../supabase.js"></script>
+    <script defer src="cotizaciones.js"></script>
+    <script defer src="interfaz.js?v=pagosia"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css"></head>
+<body class="dc">
+    <header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+    <div class="d-flex">
+
+    
+
+    <main class="contenido flex-grow-1"><a href="presupuestos.html">Volver al listado</a><h1>Vista previa del presupuesto</h1><p id="estado" role="status"></p>
+<article class="pieza" id="propuesta" hidden><p class="marca-pieza">Dulce Control</p><h2 class="titulo-torta"></h2><div id="detalle-publico"></div><p class="precio"></p></article>
+<div id="acciones" class="d-flex flex-wrap gap-2 my-3"></div><button id="descargar" type="button" class="boton" disabled>Descargar imagen</button></main>
+
+    </div>
+
+</body>
+</html>

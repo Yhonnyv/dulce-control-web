@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es-AR" hidden>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nuevo presupuesto |  Dulce Control</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="estilos-base.css">
+    <link rel="stylesheet" href="nuevo-presupuesto.css">
+    <script defer src="../config.js"></script>
+    <script defer src="../supabase.js"></script>
+    <script defer src="cotizaciones.js?v=ia"></script>
+    <script defer src="interfaz.js?v=pagosia"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css"></head>
+<body class="dc nuevo-presupuesto">
+    <a class="salto" href="#contenido">Ir al presupuesto</a>
+
+    <header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+    <div class="d-flex">
+
+    
+
+        <main class="contenido container-fluid" id="contenido" tabindex="-1">
+            <nav class="ruta" aria-label="Ruta de navegación">
+                <a href="presupuestos.html">← &nbsp; Presupuestos</a>
+                <span aria-hidden="true">/</span><span aria-current="page">Nuevo presupuesto</span>
+            </nav>
+            <div class="encabezado">
+                <div>
+                    <h1>Armá tu presupuesto</h1>
+                    <p>Cada ingrediente cuenta. Calculá un precio a la medida de tu trabajo.</p>
+                </div>
+                <span class="estado borrador">Borrador</span>
+            </div>
+            <aside class="aviso" aria-label="Plantillas de tortas">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#8C3A5B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" height="24" width="20" aria-hidden="true" focusable="false">
+                  <path d="M9 16c0-2.8-3-3.8-3-7a6 6 0 1 1 12 0c0 3.2-3 4.2-3 7M9 18h6M10 21h4"/>
+                </svg>
+                <div>
+                    <strong>¿Hay una plantilla parecida?</strong>
+                    <small>Partí de una torta que ya hiciste y ajustá los detalles para este pedido.</small>
+                </div>
+                <a href="plantillas.html">Ver plantillas →</a>
+            </aside>
+
+            <p><a href="clientes.html">Administrar clientes</a> · <a href="catalogos.html">Administrar catálogos</a></p><p id="estado" role="status"></p><form class="row g-3 g-xl-4" id="constructor" method="post" aria-label="Nuevo presupuesto">
+                <div class="col-12 col-lg-8">
+                    <div class="constructor">
+                        <section class="tarjeta" aria-label="Cliente y pedido">
+                            <fieldset>
+                                <legend>Datos del cliente</legend>
+                                <div class="row g-3">
+                                    <div class="col-12 col-sm-6">
+                                        <label for="cliente">Nombre y apellido</label>
+                                        <select class="form-control" id="cliente" required></select>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <label for="telefono">Teléfono</label>
+                                        <input class="form-control" id="telefono" readonly>
+                                    </div>
+                                </div>
+                            </fieldset>
+                            <fieldset>
+                                <legend>Detalles de la torta</legend>
+                                <div class="row g-3">
+                                    <div class="col-12 col-sm-6">
+                                        <label for="pedido">Nombre del pedido</label>
+                                        <input class="form-control" id="pedido" required maxlength="200">
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <label for="fecha">Fecha de entrega</label>
+                                        <input class="form-control" id="fecha" type="date" required>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <label for="porciones">Porciones y tamaño</label>
+                                        <input class="form-control" id="porciones" type="number" min="1" step="1" value="20" required><label for="tamano">Tamaño</label><input id="tamano" class="form-control">
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <label for="decoracion">Decoración</label>
+                                        <input class="form-control" id="decoracion">
+                                    </div>
+                                </div>
+                            </fieldset>
+                        </section>
+                        <section class="tarjeta" aria-labelledby="titulo-recetas">
+                            <div class="cabecera-tarjeta">
+                                <h2 id="titulo-recetas">Recetas <small>(0)</small></h2>
+                                <input type="search" class="form-control" id="buscar-receta" aria-label="Buscar receta" placeholder="Buscar receta" aria-controls="sel-receta">
+                                <select aria-label="receta" id="sel-receta"></select><button class="boton boton-secundario" type="button">+ Agregar receta</button>
+                            </div>
+                            <div class="table-responsive" tabindex="0" role="region" aria-label="Detalle de recetas en pesos argentinos">
+                                <table class="tabla-detalle">
+                                    <caption class="visually-hidden">Recetas, cantidades y costos en pesos argentinos</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Receta</th>
+                                            <th scope="col">Cantidad</th>
+                                            <th scope="col" class="importe">Costo unitario</th>
+                                            <th scope="col" class="importe">Subtotal</th>
+                                            <th scope="col"><span class="visually-hidden">Quitar</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                            <div class="linea-total"><span>Costo de recetas</span><strong>—</strong></div>
+                        </section>
+                        <section class="tarjeta" aria-labelledby="titulo-materiales">
+                            <div class="cabecera-tarjeta">
+                                <h2 id="titulo-materiales">Materiales <small>(0)</small></h2>
+                                <input type="search" class="form-control" id="buscar-material" aria-label="Buscar material" placeholder="Buscar material" aria-controls="sel-material">
+                                <select aria-label="material" id="sel-material"></select><button class="boton boton-secundario" type="button">+ Agregar material</button>
+                            </div>
+                            <div class="table-responsive" tabindex="0" role="region" aria-label="Detalle de materiales en pesos argentinos">
+                                <table class="tabla-detalle">
+                                    <caption class="visually-hidden">Materiales, cantidades y costos en pesos argentinos</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Material</th>
+                                            <th scope="col">Cantidad</th>
+                                            <th scope="col" class="importe">Costo unitario</th>
+                                            <th scope="col" class="importe">Subtotal</th>
+                                            <th scope="col"><span class="visually-hidden">Quitar</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                            <div class="linea-total"><span>Costo de materiales</span><strong>—</strong></div>
+                        </section>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-4">
+                    <aside class="resumen" aria-labelledby="titulo-resumen">
+                        <div class="tarjeta">
+                            <h2 id="titulo-resumen">Resumen del presupuesto</h2>
+                            <p class="nota moneda">Importes en pesos argentinos (ARS)</p>
+                            <div class="renglon"><span>Costo de las recetas</span><strong>—</strong></div>
+                            <div class="factor">
+                                <div class="renglon">
+                                    <label for="multiplicador">Multiplicador</label>
+                                    <div class="campo-factor"><span aria-hidden="true">×</span>
+                                        <input id="multiplicador" type="number" min="1" step="any" value="2.8" required>
+                                    </div>
+                                </div>
+
+                            </div>
+                            <div class="renglon"><b>Recetas con multiplicador</b><strong>—</strong></div>
+                            <div class="renglon"><span>Materiales</span><strong>—</strong></div>
+                            <div class="trabajo">
+                                <label for="mano-obra">Mano de obra</label>
+                                <input class="form-control" id="mano-obra" type="number" min="0" step=".01" value="0" required>
+
+                            </div>
+                            <div class="precio-final">
+                                <strong>Precio final</strong>
+                                <div class="valor"><b>—</b> <small>ARS</small></div>
+                                <small>—</small>
+                            </div>
+                            <p class="nota explicacion">El precio incluye las recetas con multiplicador, los materiales y la mano de obra.</p>
+                            <button class="boton boton-principal" disabled type="submit">Guardar presupuesto</button>
+                            <p class="nota nota-guardar">Se guardará como borrador, sin enviarlo.</p>
+                        </div>
+                        <p class="nota pie-resumen"><span aria-hidden="true">ⓘ</span> Este desglose es para vos. Tu cliente verá el precio final de la propuesta.</p>
+                    </aside>
+                </div>
+            </form>
+        </main>
+    </div>
+</body>
+</html>
