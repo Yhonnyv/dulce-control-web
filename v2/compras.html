@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es" hidden>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lista de compras · Dulce Control 2.0</title>
+<link rel="stylesheet" href="gestion.css">
+<link rel="stylesheet" href="compras.css">
+<script defer src="../config.js"></script>
+<script defer src="../supabase.js"></script>
+<script defer src="compras.js?v=cmp1"></script>
+<script defer src="interfaz.js?v=cmp1"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css"></head>
+<body class="dc">
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+<main class="contenido gestion">
+<div class="cmp-cabeza">
+<div><h1>Lista de compras inteligente</h1><p>Consolida recetas, subrecetas y materiales de tus pedidos aprobados y calcula cuántos paquetes comprar.</p></div>
+<div class="cmp-acciones no-print">
+<button type="button" class="cmp-wa" id="whatsapp" disabled>Enviar por WhatsApp</button>
+<button type="button" id="copiar" disabled>Copiar lista</button>
+<button type="button" id="imprimir" disabled>Imprimir / PDF</button>
+</div>
+</div>
+
+<section class="no-print">
+<div class="cmp-filtros">
+<label>Desde entrega<input type="date" id="desde"></label>
+<label>Hasta entrega<input type="date" id="hasta"></label>
+<button type="button" id="actualizar">Actualizar datos</button>
+</div>
+<div class="cmp-rapidos">
+<button type="button" data-rango="7">Próximos 7 días</button>
+<button type="button" data-rango="14">Próximos 14 días</button>
+<button type="button" data-rango="mes">Resto del mes</button>
+</div>
+<div class="cmp-stock-opt">
+<label id="wrap-descontar" hidden><input type="checkbox" id="descontar" checked> Descontar stock actual del inventario opcional</label>
+<span id="nota-stock"></span>
+</div>
+</section>
+
+<p id="mensaje" role="status">Cargando pedidos y recetas…</p>
+
+<div class="metricas">
+<section>Pedidos incluidos<strong id="kpi-pedidos">—</strong></section>
+<section>Ítems a comprar<strong id="kpi-items">—</strong></section>
+<section>Presupuesto estimado<strong id="kpi-total">—</strong></section>
+</div>
+
+<div id="advertencias" class="cmp-aviso-box" hidden></div>
+
+<section id="bloque-pedidos" hidden>
+<h2>Pedidos analizados en este período</h2>
+<div id="lista-pedidos" class="cmp-tags"></div>
+</section>
+
+<section id="bloque-ingredientes">
+<h2>Ingredientes a comprar</h2>
+<ul id="lista-ingredientes" class="cmp-lista"></ul>
+<p id="vacio-ingredientes" class="cmp-vacio" hidden>No hay ingredientes faltantes para los pedidos aprobados en este período.</p>
+</section>
+
+<section id="bloque-materiales" hidden>
+<h2>Materiales y empaque</h2>
+<ul id="lista-materiales" class="cmp-lista"></ul>
+</section>
+</main></body></html>

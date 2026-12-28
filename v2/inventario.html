@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es" hidden>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inventario opcional · Dulce Control 2.0</title>
+<link rel="stylesheet" href="gestion.css">
+<link rel="stylesheet" href="inventario.css">
+<script defer src="../config.js"></script>
+<script defer src="../supabase.js"></script>
+<script defer src="inventario.js?v=inv1"></script>
+<script defer src="interfaz.js?v=cmp1"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css"></head>
+<body class="dc">
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+<main class="contenido gestion">
+<div class="inv-cabeza">
+<div><h1>Inventario opcional</h1><p>Controlá tus insumos solo si querés. Nunca bloquea costos, recetas, presupuestos ni pedidos.</p></div>
+<div class="inv-acciones" id="acciones-activo" hidden>
+<button type="button" class="primario" id="abrir-movimiento">+ Registrar movimiento</button>
+<button type="button" id="desactivar">Desactivar inventario</button>
+</div>
+</div>
+<p id="mensaje" role="status">Cargando inventario…</p>
+
+<section id="panel-apagado" class="inv-apagado" hidden>
+<h2>El inventario está desactivado en este taller</h2>
+<p>Podés trabajar normalmente con recetas, costos, presupuestos, pedidos y pagos sin usar stock. Si decidís activarlo:</p>
+<ul>
+<li>Registrás compras, salidas, mermas, vencimientos o conteos físicos cuando lo necesites.</li>
+<li>Recibís alertas visuales cuando un insumo baja de su mínimo.</li>
+<li>Nunca bloquea cotizaciones ni pedidos aunque un insumo figure en cero.</li>
+<li>Si lo volvés a desactivar más adelante, tu historial de movimientos se conserva intacto.</li>
+</ul>
+<p id="resumen-guardado" class="inv-nota-suave" hidden></p>
+<button type="button" class="primario" id="activar">Activar inventario opcional</button>
+</section>
+
+<div id="panel-activo" hidden>
+<div class="metricas">
+<section>Valorización del inventario<strong id="kpi-valor">—</strong></section>
+<section>Insumos con stock cargado<strong id="kpi-cargados">—</strong></section>
+<section>Alertas bajo mínimo<strong id="kpi-bajo">—</strong></section>
+</div>
+
+<div class="inv-barra">
+<div class="inv-tabs" role="tablist" aria-label="Vistas de inventario">
+<button type="button" data-tab="stock" aria-pressed="true">Estado actual</button>
+<button type="button" data-tab="movimientos" aria-pressed="false">Historial de movimientos</button>
+</div>
+<div class="inv-filtros" id="filtros-stock">
+<input type="search" id="buscar" placeholder="Buscar insumo…" aria-label="Buscar insumo">
+<select id="filtro-estado" aria-label="Filtrar por estado">
+<option value="">Todos los insumos</option>
+<option value="bajo">Bajo mínimo</option>
+<option value="sin_stock">Sin stock</option>
+<option value="ok">Con stock suficiente</option>
+</select>
+</div>
+</div>
+
+<section id="vista-stock">
+<div class="inv-tabla-wrap">
+<table class="inv-tabla">
+<thead><tr><th>Insumo</th><th class="num">Stock actual</th><th class="num">Mínimo</th><th class="num">Valorizado</th><th>Estado</th><th>Acción</th></tr></thead>
+<tbody id="tabla-stock"></tbody>
+</table>
+</div>
+<p id="vacio-stock" class="inv-vacio" hidden>Todavía no tenés ingredientes cargados. Agregalos desde <a href="catalogos.html#ingrediente">Ingredientes</a>.</p>
+</section>
+
+<section id="vista-movimientos" hidden>
+<div class="inv-tabla-wrap">
+<table class="inv-tabla">
+<thead><tr><th>Fecha</th><th>Insumo</th><th>Tipo</th><th class="num">Cantidad</th><th class="num">Stock resultante</th><th>Detalle</th></tr></thead>
+<tbody id="tabla-movimientos"></tbody>
+</table>
+</div>
+<p id="vacio-movimientos" class="inv-vacio" hidden>Todavía no registraste movimientos de stock.</p>
+</section>
+</div>
+
+<dialog id="modal-movimiento" class="inv-modal" aria-labelledby="titulo-modal">
+<h2 id="titulo-modal">Registrar movimiento de stock</h2>
+<p class="inv-nota-suave">Las cantidades se expresan en la unidad base del ingrediente (g, ml o u).</p>
+<form id="form-movimiento">
+<label>Ingrediente<select id="mov-ingrediente" required></select></label>
+<div class="campos">
+<label>Tipo de movimiento<select id="mov-tipo" required>
+<option value="entrada">Entrada / Compra</option>
+<option value="salida">Salida manual</option>
+<option value="merma">Merma</option>
+<option value="perdida">Pérdida</option>
+<option value="vencido">Vencido</option>
+<option value="ajuste">Ajuste (fijar stock exacto)</option>
+</select></label>
+<label id="lbl-cantidad">Cantidad<input id="mov-cantidad" type="number" step="0.0001" min="0" required></label>
+</div>
+<div class="campos">
+<label>Fecha<input id="mov-fecha" type="date" required></label>
+<label id="wrap-precio">Nuevo precio por presentación (opcional)<input id="mov-precio" type="number" step="0.01" min="0.01" placeholder="Mantener precio actual"></label>
+</div>
+<label>Observación (opcional)<input id="mov-nota" type="text" maxlength="240" placeholder="Ej. Compra mayorista o conteo semanal"></label>
+<p id="error-modal" role="status"></p>
+<div class="inv-modal-pie">
+<button type="button" id="cancelar-mov">Cancelar</button>
+<button class="primario" id="guardar-mov">Guardar movimiento</button>
+</div>
+</form>
+</dialog>
+
+<dialog id="modal-minimo" class="inv-modal" aria-labelledby="titulo-minimo">
+<h2 id="titulo-minimo">Stock mínimo de alerta</h2>
+<p id="minimo-insumo" class="inv-nota-suave"></p>
+<form id="form-minimo">
+<label>Cantidad mínima en unidad base<input id="minimo-valor" type="number" step="0.0001" min="0" required></label>
+<p id="error-minimo" role="status"></p>
+<div class="inv-modal-pie">
+<button type="button" id="cancelar-minimo">Cancelar</button>
+<button class="primario" id="guardar-minimo">Guardar mínimo</button>
+</div>
+</form>
+</dialog>
+</main></body></html>

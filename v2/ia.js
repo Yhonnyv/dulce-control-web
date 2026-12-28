@@ -2,6 +2,17 @@
  const $=id=>document.getElementById(id),mode=$('modo'),msg=$('mensaje'),text=$('texto'),file=$('foto');
  const hints={asesor:'Consultá sobre costos, precios o planificación. Podés hacer preguntas de seguimiento.',whatsapp:'Pegá el mensaje del cliente sin nombre ni teléfono.',receta:'Pegá los ingredientes, cantidades y pasos que tengas.',imagen:'Indicá si querés extraer una receta o los precios de una compra.',redes:'Indicá el producto, la ocasión y la red donde querés publicar.'};
  let history='';
+ async function actualizar(){
+  $('enviar').disabled=true;
+  try{
+   const {data:p,error}=await db.rpc('dc_mi_plan');
+   if(error?.code==='PGRST202'){$('cuota').textContent='Falta activar SaaS.sql en Supabase para habilitar Dulce IA.';return}
+   if(error||!p)throw Error();
+   $('cuota').textContent=p.plan+' · '+(p.limite?Math.max(0,p.limite-p.uso)+' de '+p.limite+' consultas disponibles este mes':'IA inactiva');
+   $('enviar').disabled=p.uso>=p.limite;
+  }catch{$('cuota').textContent='No se pudo consultar el plan. Recargá la página.'}
+ }
+ actualizar();
  function configure(){
   history='';msg.textContent='';$('respuesta').hidden=true;
   $('pista').textContent=hints[mode.value];$('contexto').hidden=mode.value!=='asesor';
@@ -52,6 +63,6 @@
    $('respuesta').hidden=false;msg.textContent='Revisá cantidades, fechas e importes antes de usar el resultado.';
    result.scrollIntoView({block:'nearest'});
   }catch(err){msg.textContent=err.message}
-  finally{$('enviar').disabled=mode.disabled=false}
+  finally{mode.disabled=false;await actualizar()}
  };
 },{once:true});

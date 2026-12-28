@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es" hidden>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi suscripción · Dulce Control 2.0</title>
+<link rel="stylesheet" href="gestion.css">
+<script defer src="../config.js"></script>
+<script defer src="../supabase.js"></script>
+<script defer src="plan.js?v=planes2"></script>
+<script defer src="interfaz.js?v=cmp1"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css"></head>
+<body class="dc">
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header><main class="contenido gestion"><h1>Mi suscripción</h1>
+<p id="aviso" role="status">Consultando tu cuenta…</p>
+<section id="cuenta" hidden><form id="perfil"><label>Nombre del negocio<input id="nombre" maxlength="100" required></label><button>Guardar nombre</button></form>
+<h2 id="plan"></h2><p id="detalle"></p><progress id="consumo" max="1" value="0" style="width:100%;accent-color:var(--accent)"></progress>
+<p id="saldo"></p><a href="ia.html">Ir a Dulce IA</a></section>
+<div class="metricas" aria-label="Planes disponibles">
+<section>Plan Básico<strong>0 IA / mes</strong><p>Taller completo: recetario, presupuestos, pedidos, pagos e inventario opcional.</p></section>
+<section>Plan Profesional<strong>100 IA / mes</strong><p>Todo el taller más 100 consultas mensuales de Dulce IA.</p></section>
+<section>Plan Premium<strong>500 IA / mes</strong><p>Todo el taller más 500 consultas mensuales de Dulce IA para alto volumen.</p></section>
+</div>
+<div id="admin" hidden><h2>Administración de negocios</h2>
+<div class="metricas"><section>Cuentas<strong id="cantidad"></strong></section><section>Cobros de suscripciones del mes<strong id="ingresos"></strong></section></div>
+<section><button id="actualizar">Actualizar panel</button><label>Buscar negocio o correo<input type="search" id="buscar"></label>
+<label>Cuenta<select id="negocio"></select></label><p id="estado"></p>
+<form id="asignar" hidden><div class="campos">
+<label>Plan<select id="nivel"><option>Básico</option><option>Profesional</option><option>Premium</option></select></label>
+<label>Vigente hasta inclusive<input id="vence" type="date"></label>
+<label>Consultas extra este mes<input id="extra" type="number" min="0" max="100000" required></label>
+<label>Nuevo cobro recibido (ARS)<input id="monto" type="number" min="0" step=".01" value="0" required></label>
+</div><label><input id="gratis" type="checkbox"> Cortesía sin vencimiento</label>
+<label><input id="pausa" type="checkbox"> Suspender beneficios de IA</label>
+<p>El cobro registra dinero ya recibido. Usá 0 para cambiar el plan sin registrar un pago. La suspensión conserva el acceso al taller.</p>
+<button class="primario">Guardar suscripción</button></form><p role="status" id="resultado"></p></section>
+<section><h2>Últimos cambios y cobros</h2><ul id="historial"></ul></section></div>
+</main></body></html>

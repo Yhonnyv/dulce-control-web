@@ -1,0 +1,32 @@
+.cmp-cabeza{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:16px}
+.cmp-cabeza h1{margin:0 0 4px}
+.cmp-cabeza p{margin:0}
+.cmp-acciones{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dc .gestion .cmp-wa{background:#427558;color:#fff;border-color:#427558;padding:10px 16px}
+.cmp-filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;align-items:end}
+.cmp-filtros label{margin-bottom:0}
+.cmp-rapidos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cmp-rapidos button{font-size:13px;padding:6px 12px}
+.cmp-stock-opt{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14px}
+.cmp-stock-opt label{margin:0;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.cmp-lista{list-style:none;padding:0;margin:0}
+.cmp-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.cmp-item:first-child{border-top:0}
+.cmp-item.comprado{opacity:.58}
+.cmp-item.comprado .cmp-nombre{text-decoration:line-through}
+.cmp-info{flex:1 1 280px;min-width:0}
+.cmp-nombre{font-weight:600;color:var(--text);display:block}
+.cmp-detalle{font-size:13px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+.cmp-detalle strong{color:var(--accent)}
+.cmp-pedidos{font-size:12px;color:var(--muted);margin-top:3px}
+.cmp-lado{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cmp-precio{font-weight:650;font-variant-numeric:tabular-nums;color:var(--text);min-width:96px;text-align:right}
+.cmp-item button{padding:7px 12px;font-size:13px}
+.cmp-vacio{text-align:center;padding:24px 12px;color:var(--muted)}
+.cmp-aviso-box{background:var(--soft);color:var(--accent);padding:12px 14px;border-radius:12px;font-size:13px;margin:12px 0}
+.cmp-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cmp-tag{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+@media print{
+ .no-print,.cmp-acciones,.cmp-rapidos,.cmp-lado button,.cmp-stock-opt{display:none!important}
+ .gestion section{break-inside:avoid;box-shadow:none}
+}
