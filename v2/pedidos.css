@@ -1,0 +1,35 @@
+﻿body.dc main#produccion{max-width:1480px}
+#produccion .cabeza,#produccion .filtros,#alta{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+#produccion .cabeza{justify-content:space-between}
+#produccion h1{margin:0 0 6px}
+#produccion p{color:var(--muted);margin:0}
+.vistas{background:var(--line);border-radius:13px;padding:4px;display:flex}
+.dc .vistas button{border:0;background:none;color:var(--muted);padding:7px 14px;font-size:14px}
+.dc .vistas [aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:0 1px 4px #30150014}
+#alta{padding:14px;margin:20px 0;background:var(--card);border-radius:16px;border:1px solid var(--line)}
+#alta label{display:grid;gap:4px;min-width:0;font-size:13px}
+#alta label:first-child{flex:1 1 300px}
+#alta select{min-width:0;width:100%}
+#alta button{align-self:flex-end;background:#8c3b4e;color:white}
+#produccion .filtros input{flex:1;min-width:160px}
+#produccion #mensaje{min-height:32px;padding:5px 0;color:var(--accent)}
+#tablero{display:flex;gap:15px;overflow:auto;scroll-snap-type:x proximity;padding-bottom:14px;scrollbar-color:var(--line) transparent}
+.columna{flex:0 0 min(288px,93%);background:#f3efea;border:1px solid var(--line);border-radius:17px;min-height:48vh;padding:13px;scroll-snap-align:start;min-width:0}
+.dark .columna{background:#29211f}
+#produccion .columna h2{font:600 14px system-ui;letter-spacing:0;display:flex;justify-content:space-between;margin:0 2px 12px}
+.columna h2 span{color:var(--muted)}
+.columna.destino{border-color:var(--accent);background:var(--soft)}
+.columna article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;cursor:grab;overflow-wrap:anywhere}
+.columna article:hover{border-color:var(--accent)}
+.columna small,.columna footer{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted)}
+.columna a{display:block;font-weight:650;margin:8px 0;text-decoration:none}
+.columna a:hover{text-decoration:underline}
+#produccion article p{font-size:14px}
+.columna footer{margin:10px 0;border-top:1px solid var(--line);padding-top:10px}
+#produccion article select{width:100%;font-size:13px;padding:7px}
+#tabla{overflow:auto}
+#tabla table{border-collapse:collapse;background:var(--card);width:100%;font-size:14px}
+#tabla th,#tabla td{text-align:left;padding:12px;border-bottom:1px solid var(--line)}
+#tabla select{min-width:190px}
+#produccion [hidden]{display:none}
+@media(max-width:700px){#alta>*{width:100%}#produccion .filtros input{flex-basis:100%}.columna{min-height:32vh}}

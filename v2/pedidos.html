@@ -1,0 +1,26 @@
+﻿<!doctype html>
+<html lang="es" hidden>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pedidos y producción · Dulce Control 2.0</title>
+<link rel="stylesheet" href="pedidos.css">
+<script defer src="../config.js"></script>
+<script defer src="../supabase.js"></script>
+<script defer src="pedidos.js"></script>
+<script defer src="interfaz.js?v=pedidos1"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css"></head>
+<body class="dc">
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+<main id="produccion" class="contenido">
+<div class="cabeza"><div><h1>Pedidos y producción</h1>
+<p>Arrastrá las tarjetas o elegí el estado en cada pedido.</p></div>
+<div class="vistas"><button data-vista="tablero">Tablero Kanban</button><button data-vista="tabla">Vista tabla</button></div></div>
+<form id="alta"><label>Presupuesto aprobado<select id="aprobados" required disabled></select></label>
+<label>Estado inicial<select id="inicial"></select></label><button id="incorporar" disabled>+ Agregar pedido</button></form>
+<div class="filtros"><input type="search" id="buscar-pedido" placeholder="Buscar cliente, pedido o código" aria-label="Buscar pedidos">
+<select id="filtrar" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><button id="actualizar">Actualizar</button></div>
+<p id="mensaje" role="status"></p><p id="vacio" hidden></p>
+<div id="tablero" tabindex="0" role="region" aria-label="Tablero de producción"></div><div id="tabla" hidden></div>
+<p>El estado organiza el trabajo del taller. No registra pagos ni modifica el presupuesto aprobado.</p>
+</main></body></html>

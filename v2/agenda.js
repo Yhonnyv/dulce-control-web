@@ -45,7 +45,7 @@ else document.addEventListener("dulce:sesion",async ({detail:db})=>{
         $("alternar").href="?v="+(calendar?"resumen":"calendario")+"&mes="+month;
         $("alternar").textContent=calendar?"Ver resumen":"Ver calendario";
         history.replaceState(null,"","?v="+view+"&mes="+month);
-        const orders=mensual(rows,month,calendar);
+        const orders=mensual(rows,month,calendar).filter(p=>!calendar||p.etapa!=="Cancelado");
         panel.replaceChildren();
         $("aviso").textContent=calendar?"Entregas aprobadas y pendientes. Elegí un día para ver sus pedidos.":"Por fecha de entrega · Importes en ARS · Variación frente al mes anterior · Tendencia de 6 meses";
         function list(items,label){
@@ -57,7 +57,7 @@ else document.addEventListener("dulce:sesion",async ({detail:db})=>{
                 const link=add(box,"a");
                 link.href="vista-previa.html?id="+encodeURIComponent(p.id);
                 add(link,"strong",p.entrega.slice(8)+"/"+month.slice(5)+" · "+p.cliente);
-                add(link,"span",p.pedido+" · "+p.estado);
+                add(link,"span",p.pedido+" · "+(calendar&&p.etapa?p.etapa:p.estado));
                 add(link,"strong",money(p.total));
             }
         }
@@ -99,6 +99,17 @@ else document.addEventListener("dulce:sesion",async ({detail:db})=>{
             if(error) throw error;
             rows.push(...data.map(r=>({...r.propuesta,id:r.id})));
             if(data.length<250) break;
+        }
+        if(calendar){
+            try{
+                const {estados}=await import("./produccion.js");
+                const map=await estados(db);
+                for(const p of rows)p.etapa=map.get(p.id)?.etapa;
+            }catch{
+                const warning=document.createElement("p");
+                warning.textContent="No se pudieron consultar los estados de producción. Se muestran los presupuestos, incluidos posibles pedidos cancelados.";
+                panel.before(warning);
+            }
         }
         $("selector").onchange=()=>{const value=$("selector").value;if(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(value)){date=new Date(value+"-01T12:00");update();}};
         $("antes").onclick=()=>{date.setMonth(date.getMonth()-1);update();};

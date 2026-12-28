@@ -24,9 +24,31 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
     // En bases anteriores, archivar una ficha importada la devolvería a pendientes.
     const canRemove=item=>!!item && (item.eliminada===false ||
         (item.eliminada===undefined && !item.archivado && !item.ficha_origen));
+    const fields=["categoria","porciones_lote","minutos","merma","procedimiento"];
+    const money=n=>n.toLocaleString("es-AR",{style:"currency",currency:"ARS"});
+    const round=n=>Math.round(n+1e-8);
+    function describe(cents,servings){
+        return "Costo del lote "+money(cents/100)+(servings>0?" · Por porción "+money(round(cents/servings)/100):"");
+    }
+    let trash=[],revision=0,summaryRevision=0;
+    async function summary(item){
+        const rev=++summaryRevision,target=$("resumen-lote");
+        target.textContent="";
+        if(!item || item.archivado || !item.subrecetas)return;
+        const info=[item.categoria,item.minutos!=null?item.minutos+" min":"",item.porciones_lote?item.porciones_lote+" porciones":"",item.merma?item.merma+"% de merma":""].filter(Boolean);
+        const parts=item.subrecetas.map(x=>x.cantidad+" × "+(fichas.find(y=>y.id===x.id)?.nombre||"No disponible"));
+        const details=[info.join(" · "),...parts,item.procedimiento].filter(Boolean).join("\n");
+        target.textContent=details;
+        try{
+            const {data,error}=await db.rpc("costo_lote_dc",{ficha:item.id});
+            if(error)throw error;
+            if(rev===summaryRevision)target.textContent=describe(round(Number(data)*100),item.porciones_lote)+"\n"+details;
+        }catch{if(rev===summaryRevision)target.textContent="Costo no disponible.\n"+details;}
+    }
     function show(){
         const target=$("origen"),item=fichas.find(x=>x.id===$("ficha").value);
         target.replaceChildren();
+        summary(item);$("duplicar").hidden=!item||item.archivado;
         $("editar").hidden=item?.eliminada!==false || item.archivado;
         $("borrar").hidden=!canRemove(item);
         $("revisar").hidden=!item?.archivado;
@@ -55,6 +77,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         const reason=$("motivo-ficha").value;
         const previous=$("ficha").value;
         const visible=fichas.filter(item=>{
+            if($("grupo").value && item.categoria!==$("grupo").value)return false;
             if(state==="listas" && item.archivado) return false;
             if(state==="pendientes" && !item.archivado) return false;
             if(reason && !reasons(item).includes(reason)) return false;
@@ -83,6 +106,15 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         const {data,error}=await db.from("recetas").select("*").order("nombre");
         if(error){$("conteo").textContent="No se pudo cargar el recetario.";return}
         fichas=data.filter(x=>!x.eliminada && (!x.archivado||x.ficha_origen));
+        trash=data.filter(x=>x.eliminada);
+        $("papelera").textContent="Papelera ("+trash.length+")";
+        $("papel").replaceChildren(...trash.map(x=>new Option(x.nombre,x.id)));
+        $("restaurar").disabled=$("papel").disabled=!trash.length;
+        const groups=[...new Set(fichas.map(x=>x.categoria).filter(Boolean))].sort();
+        const group=$("grupo").value;
+        $("grupo").replaceChildren(new Option("Todas las categorías",""),...groups.map(x=>new Option(x,x)));
+        if(groups.includes(group))$("grupo").value=group;
+        $("categorias").replaceChildren(...groups.map(x=>new Option(x,x)));
         const previous=$("motivo-ficha").value;
         const options=[...new Set(fichas.flatMap(reasons))].sort((a,b)=>a.localeCompare(b,"es"));
         $("motivo-ficha").replaceChildren(new Option("Todos los motivos",""),...options.map(reason=>new Option(reason,reason)));
@@ -92,45 +124,65 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         $("conteo").textContent=ready+(ready===1?" lista":" listas")+" para cotizar · "+pending+" por revisar";
         filter();
     }
+    $("grupo").onchange=filter;
+    $("restaurar").onclick=async()=>{
+        const item=trash.find(x=>x.id===$("papel").value);
+        if(!item||$("restaurar").disabled||!confirm("¿Restaurar «"+item.nombre+"»?"))return;
+        $("restaurar").disabled=true;
+        try{
+            const {error}=await db.rpc("restaurar_lote_dc",{ficha:item.id});
+            if(error)throw error;
+            await refresh();
+            status.textContent="Receta restaurada. Si no aparece, revisá los filtros.";
+        }catch{status.textContent="No se pudo restaurar. Revisá la conexión y restaurá primero las subrecetas necesarias.";}
+        finally{$("restaurar").disabled=!trash.length;}
+    };
     $("buscar-ficha").oninput=filter;
     $("ficha").onchange=show;
     function clearReview(){
+        revision++;$("partes").replaceChildren();
         $("eliminar-editor").hidden=true;editing=false;actual=null;$("costo-lote").textContent="";recipe.reset();list.replaceChildren();$("modo").textContent="Nueva receta";
         $("nota").textContent="";$("cancelar-ficha").hidden=true;
     }
     $("cancelar-ficha").onclick=clearReview;
     const selected=()=>fichas.find(x=>x.id===$("ficha").value);
-    const canReplace=()=>!(list.children.length||recipe.elements.nombre.value)||confirm("¿Descartar los cambios sin guardar?");
+    const canReplace=()=>!(list.children.length||$("partes").children.length||recipe.elements.nombre.value||fields.some(k=>$(k).value && $(k).value!=="0"))||confirm("¿Descartar los cambios sin guardar?");
     $("nueva").onclick=()=>{
         if(!canReplace())return;
         clearReview();
         recipe.elements.nombre.focus();
     };
-    $("editar").onclick=async ()=>{
+    $("editar").onclick=()=>openRecipe(false);
+    $("duplicar").onclick=()=>openRecipe(true);
+    async function openRecipe(copy){
         const item=selected();
         if(!item || item.archivado)return;
-        $("editar").disabled=true;
+        $("duplicar").disabled=$("editar").disabled=true;
         try{
             const {data,error}=await db.from("receta_ingredientes").select("ingrediente_id,cantidad_base")
                 .eq("receta_id",item.id).eq("activo",true).order("id");
             if(error)throw error;
             if(selected()!==item || !canReplace())return;
             clearReview();
-            actual=item.id;
-            editing=true;
-            $("eliminar-editor").hidden=!canRemove(item);
+            actual=copy?null:item.id;
+            editing=!copy;
+            $("eliminar-editor").hidden=copy||!canRemove(item);
             $("cancelar-ficha").hidden=false;
-            $("modo").textContent="Editar "+item.nombre;
+            $("modo").textContent=copy?"Duplicar receta":"Editar "+item.nombre;
             $("nota").textContent="Los cambios se aplican a futuras cotizaciones.";
-            recipe.elements.nombre.value=item.nombre;
+            recipe.elements.nombre.value=copy?"Copia de "+item.nombre:item.nombre;
+            for(const k of fields)$(k).value=item[k]??(k==="merma"?0:"");
+            for(const part of item.subrecetas||[])addPart(part);
             for(const line of data)addRow(line);
             costPreview();
             recipe.scrollIntoView();
         }catch{status.textContent="No se pudieron cargar los ingredientes de la receta.";}
-        finally{$("editar").disabled=false;}
+        finally{$("duplicar").disabled=$("editar").disabled=false;}
     };
     async function removeRecipe(item){
         if(!canRemove(item) || $("borrar").disabled)return;
+        const parent=fichas.find(x=>x.subrecetas?.some(y=>y.id===item.id));
+        if(parent){status.textContent="Antes de eliminarla, quitala de «"+parent.nombre+"».";return;}
         const warning=actual===item.id?" Se descartarán los cambios sin guardar.":"";
         if(!confirm("¿Eliminar «"+item.nombre+"»? Dejará de aparecer en el recetario y en nuevas cotizaciones. Los presupuestos guardados se conservan."+warning))return;
         const buttons=[$("borrar"),$("eliminar-editor")];
@@ -155,15 +207,37 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         const item=fichas.find(x=>x.id===$("ficha").value);
         if(!item?.archivado)return;
         if(!ingredients.length){status.textContent="Cargá un ingrediente antes de revisar la ficha.";return;}
-        if((list.children.length||recipe.elements.nombre.value)&&!confirm("¿Reemplazar el formulario sin guardar?"))return;
+        if(!canReplace())return;
         clearReview();actual=item.id;$("eliminar-editor").hidden=!canRemove(item);$("cancelar-ficha").hidden=false;
         $("modo").textContent="Revisar "+item.nombre;
-        $("nota").textContent="Revisá cada ingrediente, su precio y la cantidad del lote completo. Para una subreceta, desglosá sus ingredientes. Al guardar quedará disponible para cotizar.";
+        $("nota").textContent="Revisá cada ingrediente, su precio y la cantidad del lote completo. Podés reemplazar una fila por una subreceta vinculada. Al guardar quedará disponible para cotizar.";
         recipe.elements.nombre.value=item.nombre+" (lote)";
         for(const row of item.ficha_origen.filas)addRow(row);
         costPreview();recipe.scrollIntoView();
     };
-    function costPreview(){
+    function addPart(source){
+        const choices=fichas.filter(x=>!x.archivado&&x.id!==actual);
+        if(!choices.length&&!source){status.textContent="Primero guardá otra receta lista para cotizar.";return;}
+        if($("partes").children.length>=10){status.textContent="Se admiten hasta 10 subrecetas por preparación.";return;}
+        const row=document.createElement("div"),select=document.createElement("select"),qty=document.createElement("input"),remove=document.createElement("button");
+        select.setAttribute("aria-label","Subreceta");
+        select.required=true;
+        select.append(new Option("Elegir subreceta",""),...choices.map(x=>new Option(x.nombre,x.id)));
+        select.value=source?.id||"";
+        Object.assign(qty,{type:"number",required:true,min:"0.000001",max:"10000",step:"0.000001",value:source?.cantidad??1});
+        qty.setAttribute("aria-label","Cantidad de lotes");
+        remove.type="button";remove.textContent="Quitar";remove.onclick=()=>{row.remove();costPreview()};
+        row.append(select,qty,remove);$("partes").append(row);
+    }
+    $("agregar-parte").onclick=()=>{addPart();costPreview()};
+    const readRows=container=>Array.from(container.children,row=>({id:row.querySelector("select").value,cantidad:row.querySelector("input").value}));
+    function recipeData(){
+        return {categoria:$("categoria").value.trim(),procedimiento:$("procedimiento").value.trim(),
+            minutos:$("minutos").value===""?null:Number($("minutos").value),
+            porciones_lote:Number($("porciones_lote").value)||null,merma:Number($("merma").value)||0};
+    }
+    async function costPreview(){
+        const rev=++revision;
 
         const ids=new Set();
         let cents=0;
@@ -177,9 +251,24 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             ids.add(item.id);
             cents+=Math.round(100*qty*item.precio_presentacion/item.cantidad_presentacion+1e-8);
         }
-        $("costo-lote").textContent=ids.size?"Costo estimado del lote "+(cents/100).toLocaleString("es-AR",{style:"currency",currency:"ARS"}):"Agregá los ingredientes del lote.";
+        const parts=readRows($("partes")),out=$("costo-lote");
+        if(!ids.size&&!parts.length){out.textContent="Agregá ingredientes o subrecetas.";return;}
+        if(parts.length){
+            if(parts.some(x=>!x.id||!(Number(x.cantidad)>0))||new Set(parts.map(x=>x.id)).size!==parts.length){
+                out.textContent="Completá las subrecetas y unificá las repetidas.";return;
+            }
+            out.textContent="Calculando…";
+            try{
+                const {data,error}=await db.rpc("calcular_cotizacion",{lineas:parts.map(x=>({...x,tipo:"receta"})),factor:1,trabajo:0,porciones:1});
+                if(rev!==revision)return;
+                if(error||!Number.isFinite(data?.recetas))throw Error();
+                cents+=round(data.recetas*100);
+            }catch{if(rev===revision)out.textContent="No se pudo calcular el costo de las subrecetas.";return;}
+        }
+        const meta=recipeData();
+        out.textContent=describe(round(cents*(1+meta.merma/100)),meta.porciones_lote);
     }
-    list.addEventListener("input",costPreview);
+    for(const id of ["componentes","partes","merma","porciones_lote"])$(id).addEventListener("input",costPreview);
     function addRow(source) {
         if (!ingredients.length) { status.textContent = "Cargá un ingrediente primero."; return; }
         const row = document.createElement("div");
@@ -225,10 +314,15 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 result=values.existente ? await db.from("ingredientes").update(fields).eq("id",values.existente).select("id").single()
                     : await db.from("ingredientes").insert({...fields,clave:crypto.randomUUID()});
             } else if(form===recipe){
-                const lines=Array.from(list.children,row=>({id:row.querySelector("select").value,cantidad:row.querySelector("input").value}));
-                if(!lines.length) throw Error("Agregá al menos un ingrediente.");
+                const lines=readRows(list),parts=readRows($("partes")),meta=recipeData();
+                if(!lines.length&&!parts.length)throw Error("Agregá al menos un ingrediente o una subreceta.");
+                for(const group of [lines,parts])if(new Set(group.map(x=>x.id)).size!==group.length)throw Error("Unificá los componentes repetidos.");
                 if(actual && !editing && !confirm("¿Confirmás los ingredientes y el costo por lote para habilitar esta receta?"))return;
-                result=actual ? await db.rpc(editing?"editar_receta":"activar_ficha",{ficha:actual,titulo:values.nombre.trim(),componentes:lines}) : await db.rpc("crear_receta",{nombre_receta:values.nombre.trim(),ingredientes:lines});
+                if(parts.length||fields.some(k=>meta[k]!==null&&meta[k]!==""&&meta[k]!==0)||fichas.some(x=>Array.isArray(x.subrecetas))){
+                    result=await db.rpc("guardar_lote_dc",{ficha:actual,titulo:values.nombre.trim(),componentes:lines,partes:parts,datos:meta});
+                    if(result.error?.message?.includes("circular"))throw Error("Revisá los vínculos. Una receta no puede incluirse a sí misma ni superar cinco niveles.");
+                    if(result.error?.code==="PGRST202")throw Error("Falta instalar Recetario.sql en Supabase.");
+                }else result=actual ? await db.rpc(editing?"editar_receta":"activar_ficha",{ficha:actual,titulo:values.nombre.trim(),componentes:lines}) : await db.rpc("crear_receta",{nombre_receta:values.nombre.trim(),ingredientes:lines});
             } else {
                 result=await db.from("materiales").insert({nombre:values.nombre.trim(),unidad:values.unidad.trim(),precio_unitario:values.precio});
             }
@@ -242,7 +336,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                     select.required=true;
                     select.value=previous;
                 }
-                costPreview();
+                costPreview();summary(selected());
             }
             status.textContent="Guardado.";
         } catch(error){status.textContent=error.message;} finally {button.disabled=false;}
