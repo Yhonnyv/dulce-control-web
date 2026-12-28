@@ -21,3 +21,12 @@ export function totales(rows,month){
  }
  return result;
 }
+
+export function serie(rows,month){
+ const [y,m]=month.split('-').map(Number);
+ return Array.from({length:6},(_,i)=>{
+  const d=new Date(y,m-6+i,1);
+  const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  return {label:d.toLocaleString('es-AR',{month:'short',year:'2-digit'}),total:totales(rows,key).total};
+ });
+}

@@ -7,23 +7,21 @@
 <script defer src="../config.js"></script>
 <script defer src="../supabase.js"></script>
 <script defer src="taller.js"></script>
+<script defer src="interfaz.js"></script>
 <script defer src="acceso.js"></script>
-</head>
-<body>
-<header><strong>Dulce Control <small>2.0</small></strong><button id="tema">Modo oscuro</button><button id="salir">Cerrar sesión</button></header>
-<div class="layout">
-<nav aria-label="Mi taller"><small>MI TALLER</small>
-<a href="#hoy" class="current">Inicio</a><a href="agenda.html?v=calendario">Calendario</a><a href="agenda.html?v=resumen">Resumen mensual</a>
-<small>VENTAS</small><a href="presupuestos.html">Presupuestos</a><a href="plantillas.html">Plantillas</a><a href="clientes.html">Clientes</a>
-<small>COSTOS</small><a href="catalogos.html#fichas">Recetas</a><a href="catalogos.html#ingrediente">Ingredientes</a><a href="catalogos.html#material">Materiales</a><a href="#precios">Simular precio</a></nav>
+<link rel="stylesheet" href="interfaz.css"></head>
+<body class="dc">
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+<div class="dc-layout">
+
 <main id="hoy">
 <div class="row"><div><small id="fecha"></small><h1>Mi taller</h1></div><a class="cta" href="nuevo-presupuesto.html">+ Nuevo presupuesto</a></div>
 <p>Versión de prueba · Los formularios usan la misma cuenta y los mismos datos del piloto.</p>
 <div class="row"><h2>Entregas del mes</h2><input id="mes" type="month" aria-label="Mes de entrega"></div>
 <div class="stats"><article>Aprobadas<b id="cantidad">—</b></article><article>Importe aprobado<b id="total">—</b></article><article>Ganancia estimada<b id="ganancia">—</b></article></div>
 <p>Importes por fecha de entrega. La estimación descuenta recetas, materiales y trabajo. No indica cobros.</p>
-<section><label>Buscar presupuestos <input type="search" placeholder="Cliente o pedido · Ctrl + K" id="buscar"></label>
-<div id="lista" aria-live="polite">Cargando…</div></section>
+<div class="dc-grid"><section><small>ÚLTIMOS SEIS MESES</small><h2>Importes aprobados</h2><div id="evolucion"></div></section><section><h2>Agenda y presupuestos</h2><label>Buscar presupuestos <input type="search" placeholder="Cliente o pedido · Ctrl + K" id="buscar"></label>
+<div id="lista" aria-live="polite">Cargando…</div></section></div>
 <section id="precios"><small>SIMULADOR</small><h2>¿A cuánto vender?</h2>
 <p>Probá otro precio sin modificar la cotización ni su multiplicador.</p>
 <form id="simular"><label class="wide">Usar costos de un presupuesto<select id="base"><option value="">Carga manual</option></select></label>

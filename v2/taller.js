@@ -5,17 +5,10 @@
  const now=new Date();
  $('fecha').textContent=now.toLocaleDateString('es-AR',{dateStyle:'full'}).toUpperCase();
  month.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
- function theme(dark){
-  document.body.classList.toggle('dark',dark);
-  $('tema').textContent=dark?'Modo claro':'Modo oscuro';
-  localStorage.setItem('dc2-tema',dark?'oscuro':'claro');
- }
- theme(localStorage.getItem('dc2-tema')==='oscuro');
- $('tema').onclick=()=>theme(!document.body.classList.contains('dark'));
  document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();query.focus()}
  });
- const [{leer,totales},{calculatePricing}]=await Promise.all([import('./resumen.js'),import('./costEngine.js')]);
+ const [{leer,totales,serie},{calculatePricing}]=await Promise.all([import('./resumen.js'),import('./costEngine.js')]);
  for(const field of form.querySelectorAll('input'))Object.assign(field,{type:'number',min:'0',step:'0.01',value:field.value||'0',required:true});
  function price(){
   const out=$('resultado');
@@ -53,7 +46,20 @@
    if(!found.length)$('lista').textContent=q?'Sin coincidencias en los presupuestos.':'No hay entregas aprobadas o pendientes este mes.';
   }
   function render(){
+   if(!month.value)month.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
    const r=totales(rows,month.value);
+   const history=serie(rows,month.value);
+   const max=Math.max(1,...history.map(m=>m.total));
+   $('evolucion').replaceChildren();
+   for(const m of history){
+    const bar=document.createElement('div');
+    const amount=document.createElement('span');
+    amount.textContent=money(m.total/100);
+    const track=document.createElement('i');
+    track.style.setProperty('--amount',(100*m.total/max)+'%');
+    bar.append(m.label,track,amount);
+    $('evolucion').append(bar);
+   }
    $('cantidad').textContent=r.cantidad;
    $('total').textContent=money(r.total/100);
    $('ganancia').textContent=money(r.ganancia/100);
