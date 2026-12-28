@@ -1,0 +1,173 @@
+/* =========================================================
+   Estilos propios de ESTA página (Plantillas de tortas)
+   El fondo, el color de texto y la fuente están en estilos-base.css
+========================================================= */
+
+.contenido{
+    display: flex;
+    padding: 40px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    flex: 1 0 0;
+    max-width: 1208px;   /* el contenido no crece más que esto en pantallas grandes */
+}
+
+.presentaion{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    flex: 1 0 0;
+}
+
+.title{
+    color: #2B2126;
+    font-size: 28px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+    letter-spacing: -0.7px;
+}
+
+.descripcion{
+    color: #6B5A62;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 150%; /* 21px */
+}
+
+.busqueda{
+    display: flex;
+    padding-top: 24px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    align-self: stretch;
+    border-top: 1px solid #E6D9DF;
+}
+
+.buscador {
+    max-width: 320px;
+    border-radius: 10px;
+    border: 1px solid #E6D9DF;
+    background: #FFFFFF;
+    font-size: 14px;
+}
+
+/* Cuando hacés clic en el campo (Bootstrap lo pinta de azul) */
+.buscador:focus {
+    border-color: #8C3A5B;
+    box-shadow: 0 0 0 0.25rem rgba(140, 58, 91, 0.25);
+}
+
+/* =========================
+   Grilla de tarjetas
+========================= */
+.catalogo_plantillas{
+    align-self: stretch;   /* ocupa todo el ancho del contenido */
+}
+
+/* Separación de 20px entre tarjetas (horizontal y vertical) */
+.catalogo_plantillas .row{
+    --bs-gutter-x: 20px;
+    --bs-gutter-y: 20px;
+}
+
+/* =========================
+   Tarjeta
+========================= */
+.tarjeta{
+    border-radius: 16px;
+    border: 1px solid #E6D9DF;
+    background: #FFFFFF;
+    overflow: hidden;   /* recorta la foto con las esquinas redondeadas */
+}
+
+.tarjeta .card-img-top{
+    height: 164px;
+    object-fit: cover;   /* la foto llena el espacio sin deformarse */
+}
+
+.tarjeta .card-body{
+    display: flex;
+    flex-direction: column;   /* los elementos van uno debajo del otro */
+    padding: 23px 22px 22px;
+}
+
+/* El precio se empuja hacia abajo: así el precio y el botón
+   quedan a la misma altura en todas las tarjetas de la fila */
+.tarjeta .precio{
+    margin-top: auto;
+}
+
+.tarjeta .card-title {
+    margin-bottom: 5px;
+    color: #2B2126;
+    font-size: 16px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+    letter-spacing: -0.4px;
+}
+
+.tarjeta .detalle{
+    margin: 0 0 10px;
+    color: #6B5A62;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.precio {
+    margin-bottom: 9px;
+    padding-top: 9px;
+    border-top: 1px solid #E6D9DF;
+}
+
+.num {
+    white-space: nowrap;   /* el precio nunca se parte en dos renglones */
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #2B2126;
+}
+
+.porcion {
+    font-size: 11px;
+    color: #6B5A62;
+}
+
+.tarjeta .btn{
+    display: flex;
+    height: 48px;
+    padding: 0 20px;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    align-self: stretch;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* =========================
+   Botón dorado
+========================= */
+.btn.btn-dorado {
+    border-radius: 10px;
+    border-color: #E5B04A;
+    background: #E5B04A;
+    color: #2B2126;
+}
+
+.btn.btn-dorado:hover {
+    border-color: #D6A23F;
+    background: #D6A23F;
+    color: #2B2126;
+}
+
+.btn.btn-dorado:active {
+    border-color: #C4922F;
+    background: #C4922F;
+    color: #2B2126;
+}

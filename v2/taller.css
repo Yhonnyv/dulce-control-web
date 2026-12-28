@@ -1,0 +1,23 @@
+﻿*{box-sizing:border-box}
+body{--bg:#faf8f5;--card:white;--text:#2c1e1a;--muted:#6e5d57;--line:#e6dfd7;--accent:#8c3b4e;--soft:#f7e8ea;background:var(--bg);color:var(--text);font:15px/1.5 system-ui;margin:0}
+body.dark{color-scheme:dark;--bg:#161211;--card:#201a18;--text:#fff4ed;--muted:#d7c6bd;--line:#493937;--accent:#ffb7c7;--soft:#422832}
+header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:16px 4%}
+strong,h1{font:700 25px Georgia;color:var(--accent);margin-right:auto}
+h1{font-size:40px;margin:6px 0}h2{font-size:20px;margin:10px 0}
+small{letter-spacing:1.4px;font:600 11px system-ui;color:var(--accent)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1350px;margin:auto}
+main,nav{padding:30px 5%}nav{display:flex;flex-direction:column;gap:4px}nav small{margin:18px 12px 6px}
+button,input,select,a{font:inherit;border-radius:10px;padding:10px 12px;color:inherit;text-decoration:none}
+button,input,select{background:var(--card);border:1px solid var(--line);max-width:100%}
+button,a{cursor:pointer}a:hover,.current,output{background:var(--soft);color:var(--accent)}
+.cta,.cta:hover{background:#8c3b4e;color:white;font-weight:600}
+.stats,form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+article,section{border:1px solid var(--line);background:var(--card);padding:20px;border-radius:18px;margin-top:12px;overflow-wrap:anywhere}
+b{display:block;font-size:clamp(17px,2vw,26px);margin-top:6px;color:var(--accent)}
+p,article,label{color:var(--muted);font-size:14px}
+label input,select{display:block;width:100%;margin-top:5px;color:var(--text)}
+.wide{grid-column:1/-1}output{padding:16px;border-radius:10px;font-weight:600}
+#lista{max-height:300px;overflow:auto;margin-top:12px}#lista a{display:block;border-top:1px solid var(--line)}
+@media(max-width:850px){.layout{display:block}nav{flex-direction:row;overflow:auto;white-space:nowrap;padding:10px}nav small{display:none}main{padding:16px}.stats,form{grid-template-columns:repeat(2,minmax(0,1fr))}article:first-child{grid-column:1/-1}article,section{padding:14px}header{font-size:13px}strong{width:100%}}
+@media(max-width:420px){.stats,form{grid-template-columns:1fr}}

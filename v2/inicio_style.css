@@ -1,0 +1,109 @@
+/* =========================
+   Base
+========================= */
+body {
+    background-color: #FAF6F7;
+}
+
+label {
+    color: #2B2126;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 500;
+    line-height: normal;
+}
+
+input {
+    color: #6B5A62;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+}
+
+/* =========================
+   Tarjeta
+========================= */
+.card {
+    display: flex;
+    width: 448px;
+    padding: 40px;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.card-title {
+    color: #8C3A5B;
+    text-align: center;
+    font-size: 28px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+    letter-spacing: -0.7px;
+}
+
+.card-subtitle {
+    color: #6B5A62;
+    text-align: center;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 150%; /* 21px */
+}
+
+/* =========================
+   Logo e inicio
+========================= */
+.logo {
+    display: flex;
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    align-items: center;
+    border-radius: 10px;
+    background: #8C3A5B;
+    color: #E5B04A;
+    margin: 0 auto 16px;
+}
+
+.inicio {
+    margin-bottom: 32px;
+}
+
+/* =========================
+   Formulario
+========================= */
+.form-control {
+    border-radius: 10px;
+    border: 1px solid #E6D9DF;
+    background: #FFF;
+}
+
+.form-check-input:checked {
+    background-color: #E5B04A;
+    border-color: #E5B04A;
+}
+
+.form-check-input:focus {
+    border-color: #E5B04A;
+    box-shadow: 0 0 0 0.25rem rgba(140, 58, 91, 0.25);
+}
+
+/* =========================
+   Boton
+========================= */
+.btn-ingreso {
+    --bs-btn-color: #FFFFFF;
+    --bs-btn-bg: #8C3A5B;
+    --bs-btn-border-color: #8C3A5B;
+
+    --bs-btn-hover-color: #FFFFFF;
+    --bs-btn-hover-bg: #77304D;
+    --bs-btn-hover-border-color: #77304D;
+
+    --bs-btn-active-color: #FFFFFF;
+    --bs-btn-active-bg: #62253E;
+    --bs-btn-active-border-color: #62253E;
+
+    border-radius: 10px;
+}
