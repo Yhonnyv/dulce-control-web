@@ -1,7 +1,7 @@
 ﻿document.addEventListener('dulce:sesion',async({detail:db})=>{
  const $=id=>document.getElementById(id);
  const msg=$('mensaje'),board=$('tablero'),table=$('tabla'),picker=$('aprobados');
- const [{leer},{etapas,estados,separar,guardar}]=await Promise.all([import('./resumen.js'),import('./produccion.js')]);
+ const [{leer},{etapas,duraciones,formatearDuracion,cargaTotalMinutos,estados,separar,guardar,guardarDuracion,eliminarPedido}]=await Promise.all([import('./resumen.js'),import('./produccion.js')]);
  const {balance,movimientos,pesos}=await import('./cobros.js');
  let payments=null;
  function paymentLink(parent,p){
@@ -25,16 +25,38 @@
  function options(select){
   for(const label of etapas)select.add(new Option(label,label));
  }
+ function durationOptions(select,current=0){
+  for(const d of duraciones)select.add(new Option(d.etiqueta,String(d.minutos)));
+  const val=Number(current)||0;
+  if(val>0&&!duraciones.some(d=>d.minutos===val))select.add(new Option(formatearDuracion(val),String(val)));
+  select.value=String(val);
+ }
  options($('inicial'));$('inicial').value='Confirmado';
  options($('filtrar'));
+ durationOptions($('duracion-inicial'),0);
+
  function choose(parent,p){
   const select=add(parent,'select');options(select);select.value=p.etapa;
   select.setAttribute('aria-label','Estado de '+p.cliente+' · '+p.pedido);
   select.onchange=()=>{const next=select.value;select.value=p.etapa;change(p,next)};
  }
+ function chooseDuration(parent,p){
+  const select=add(parent,'select');durationOptions(select,p.duracion_minutos||0);
+  select.setAttribute('aria-label','Duración de '+p.cliente+' · '+p.pedido);
+  select.onchange=()=>{const prev=String(p.duracion_minutos||0),next=Number(select.value)||null;select.value=prev;changeDuration(p,next)};
+ }
+ function removeButton(parent,p){
+  const btn=add(parent,'button','Eliminar');
+  btn.type='button';btn.className='eliminar-pedido';
+  btn.setAttribute('aria-label','Eliminar '+code(p));
+  btn.onclick=()=>remove(p);
+ }
+
  function render(){
   const q=norm($('buscar-pedido').value.trim()),filter=$('filtrar').value;
   const shown=orders.filter(p=>(!filter||filter===p.etapa)&&norm([p.cliente,p.pedido,code(p)].join(' ')).includes(q));
+  const totalMin=cargaTotalMinutos(shown);
+  $('carga-total').textContent=totalMin?'Carga activa: '+formatearDuracion(totalMin):'Sin carga horaria asignada';
   board.hidden=mode!=='tablero';table.hidden=!board.hidden;
   for(const b of document.querySelectorAll('[data-vista]'))b.setAttribute('aria-pressed',String(b.dataset.vista===mode));
   $('vacio').hidden=shown.length>0;
@@ -42,29 +64,36 @@
   board.replaceChildren();table.replaceChildren();
   if(mode==='tabla'){
    const t=add(table,'table'),head=add(add(t,'thead'),'tr'),body=add(t,'tbody');
-   for(const h of ['Pedido','Cliente','Detalle','Entrega','Total','Pagos','Estado'])add(head,'th',h);
+   for(const h of ['Pedido','Cliente','Detalle','Entrega','Total','Duración','Pagos','Estado','Acción'])add(head,'th',h);
    for(const p of shown){
     const row=add(body,'tr');add(row,'td',code(p));link(add(row,'td'),p);
     for(const value of [p.pedido,date(p),money(p.total)])add(row,'td',value);
-    paymentLink(add(row,'td'),p);choose(add(row,'td'),p);
+    chooseDuration(add(row,'td'),p);
+    paymentLink(add(row,'td'),p);choose(add(row,'td'),p);removeButton(add(row,'td'),p);
    }
    return;
   }
   for(const stage of etapas){
    if(filter&&stage!==filter)continue;
    const col=add(board,'section'),items=shown.filter(p=>p.etapa===stage);
+   const colMin=items.reduce((s,p)=>s+(Number(p.duracion_minutos)||0),0);
    col.className='columna';col.dataset.stage=stage;
-   add(add(col,'h2',stage),'span',items.length);
+   add(add(col,'h2',stage),'span',items.length+(colMin?' · '+formatearDuracion(colMin):''));
    col.ondragover=e=>{if(dragged&&!busy){e.preventDefault();col.classList.add('destino')}};
    col.ondragleave=e=>{if(!col.contains(e.relatedTarget))col.classList.remove('destino')};
    col.ondrop=e=>{e.preventDefault();col.classList.remove('destino');if(dragged)change(dragged,stage);dragged=null};
    for(const p of items){
     const card=add(col,'article');card.draggable=true;
-    card.ondragstart=e=>{if(busy||e.target.closest('select,a'))return e.preventDefault();dragged=p;e.dataTransfer.setData('text/plain',code(p));e.dataTransfer.effectAllowed='move'};
+    card.ondragstart=e=>{if(busy||e.target.closest('select,a,button'))return e.preventDefault();dragged=p;e.dataTransfer.setData('text/plain',code(p));e.dataTransfer.effectAllowed='move'};
     card.ondragend=()=>{dragged=null;for(const c of board.children)c.classList.remove('destino')};
     add(add(card,'small',code(p)),'time',date(p));
     link(card,p);add(card,'p',p.pedido);
-    add(add(card,'footer','Total presupuestado'),'strong',money(p.total));paymentLink(card,p);choose(card,p);
+    add(add(card,'footer','Total presupuestado'),'strong',money(p.total));paymentLink(card,p);
+    const controls=add(card,'div');controls.className='controles-pedido';
+    choose(controls,p);
+    const row=add(controls,'div');row.className='fila-acciones-pedido';
+    chooseDuration(row,p);
+    removeButton(row,p);
    }
   }
  }
@@ -74,23 +103,50 @@
   picker.disabled=!available.length;
   $('incorporar').disabled=!available.length||busy;
  }
- async function change(p,next){
+ async function change(p,next,duracion){
   if(!p||busy||p.etapa===next)return;
   if(next==='Cancelado'&&!confirm('¿Cancelar la producción de «'+p.pedido+'»? El presupuesto seguirá aprobado.'))return;
   busy=true;msg.textContent='Guardando…';$('incorporar').disabled=true;
   try{
-   const saved=await guardar(db,p,next);
+   const saved=await guardar(db,p,next,duracion);
    if(!p.version){
     available=available.filter(x=>x.id!==p.id);orders.push(p);
     orders.sort((a,b)=>(a.entrega||'').localeCompare(b.entrega||''));
     $('buscar-pedido').value='';
    }
    Object.assign(p,saved);$('filtrar').value='';
-   render();
+   populate();render();
    if(!board.hidden)Array.from(board.children).find(c=>c.dataset.stage===next)?.scrollIntoView({inline:'nearest',block:'nearest'});
    msg.textContent=code(p)+' · '+next+' guardado.';
   }catch(e){msg.textContent=e.message}
   finally{busy=false;$('incorporar').disabled=!available.length}
+ }
+ async function changeDuration(p,minutos){
+  if(!p||busy)return;
+  busy=true;msg.textContent='Guardando duración…';
+  try{
+   const saved=await guardarDuracion(db,p,minutos);
+   Object.assign(p,saved);
+   render();
+   msg.textContent=code(p)+' · Duración: '+formatearDuracion(p.duracion_minutos)+'.';
+  }catch(e){msg.textContent=e.message}
+  finally{busy=false}
+ }
+ async function remove(p){
+  if(!p||busy)return;
+  if(!confirm('¿Eliminar «'+code(p)+' · '+p.pedido+'» de Pedidos y producción? El presupuesto aprobado se conserva en Presupuestos.'))return;
+  busy=true;msg.textContent='Eliminando pedido…';
+  try{
+   await eliminarPedido(db,p);
+   orders=orders.filter(x=>x.id!==p.id);
+   const restored={...p};
+   delete restored.etapa;delete restored.version;delete restored.duracion_minutos;
+   available.push(restored);
+   available.sort((a,b)=>(a.entrega||'').localeCompare(b.entrega||''));
+   populate();render();
+   msg.textContent=code(p)+' eliminado del tablero.';
+  }catch(e){msg.textContent=e.message}
+  finally{busy=false}
  }
  async function load(){
   if(busy)return;
@@ -103,7 +159,11 @@
   }catch{msg.textContent='No se pudieron cargar los pedidos. Revisá la conexión y que Pedidos.sql esté aplicado.'}
   finally{busy=false;populate()}
  }
- $('alta').onsubmit=e=>{e.preventDefault();change(available.find(p=>p.id===picker.value),$('inicial').value)};
+ $('alta').onsubmit=e=>{
+  e.preventDefault();
+  const mins=Number($('duracion-inicial').value)||0;
+  change(available.find(p=>p.id===picker.value),$('inicial').value,mins?mins:undefined);
+ };
  $('buscar-pedido').oninput=render;$('filtrar').onchange=render;$('actualizar').onclick=load;
  for(const b of document.querySelectorAll('[data-vista]'))b.onclick=()=>{mode=b.dataset.vista;localStorage.setItem('dc2-vista',mode);render()};
  window.addEventListener('pageshow',e=>{if(e.persisted)load()});

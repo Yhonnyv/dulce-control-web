@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pedidos y producción · Dulce Control 2.0</title>
-<link rel="stylesheet" href="pedidos.css">
+<link rel="stylesheet" href="pedidos.css?v=duracion1">
 <script defer src="../config.js"></script>
 <script defer src="../supabase.js"></script>
-<script defer src="pedidos.js?v=cobros"></script>
+<script defer src="pedidos.js?v=duracion1"></script>
 <script defer src="interfaz.js?v=cat1"></script>
 <script defer src="acceso.js"></script>
 <link rel="stylesheet" href="interfaz.css"></head>
@@ -17,9 +17,11 @@
 <p>Arrastrá las tarjetas o elegí el estado en cada pedido.</p></div>
 <div class="vistas"><button data-vista="tablero">Tablero Kanban</button><button data-vista="tabla">Vista tabla</button></div></div>
 <form id="alta"><label>Presupuesto aprobado<select id="aprobados" required disabled></select></label>
-<label>Estado inicial<select id="inicial"></select></label><button id="incorporar" disabled>+ Agregar pedido</button></form>
+<label>Estado inicial<select id="inicial"></select></label>
+<label>Duración estimada<select id="duracion-inicial"></select></label>
+<button id="incorporar" disabled>+ Agregar pedido</button></form>
 <div class="filtros"><input type="search" id="buscar-pedido" placeholder="Buscar cliente, pedido o código" aria-label="Buscar pedidos">
-<select id="filtrar" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><button id="actualizar">Actualizar</button></div>
+<select id="filtrar" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><span id="carga-total" class="carga-total"></span><button id="actualizar">Actualizar</button></div>
 <p id="mensaje" role="status"></p><p id="vacio" hidden></p>
 <div id="tablero" tabindex="0" role="region" aria-label="Tablero de producción"></div><div id="tabla" hidden></div>
 <p>El estado organiza el trabajo del taller. Tocá el saldo para registrar cobros. El presupuesto aprobado se conserva.</p>

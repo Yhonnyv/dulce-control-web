@@ -27,9 +27,16 @@
 #produccion article p{font-size:14px}
 .columna footer{margin:10px 0;border-top:1px solid var(--line);padding-top:10px}
 #produccion article select{width:100%;font-size:13px;padding:7px}
+.carga-total{font-size:13px;font-weight:600;color:var(--accent);padding:6px 12px;border-radius:999px;background:var(--soft);white-space:nowrap}
+.controles-pedido{display:grid;gap:6px;margin-top:8px}
+.fila-acciones-pedido{display:flex;gap:6px;align-items:center}
+.fila-acciones-pedido select{flex:1;min-width:0}
+#produccion .eliminar-pedido{color:#c04444;border-color:#c0444440;padding:6px 10px;font-size:12px;white-space:nowrap}
+#produccion .eliminar-pedido:hover{background:#fce8ea;border-color:#c04444}
+.dark #produccion .eliminar-pedido:hover{background:#432026}
 #tabla{overflow:auto}
 #tabla table{border-collapse:collapse;background:var(--card);width:100%;font-size:14px}
 #tabla th,#tabla td{text-align:left;padding:12px;border-bottom:1px solid var(--line)}
-#tabla select{min-width:190px}
+#tabla select{min-width:150px}
 #produccion [hidden]{display:none}
 @media(max-width:700px){#alta>*{width:100%}#produccion .filtros input{flex-basis:100%}.columna{min-height:32vh}}
