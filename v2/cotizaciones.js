@@ -140,6 +140,9 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             }
         };
         form.querySelector("[type=submit]").disabled=false;
+        if(!editId&&!templateId&&new URLSearchParams(location.search).get("ia")==="whatsapp"){
+            try{await (await import("./borrador.js")).aplicar(db,"whatsapp")}catch{status.textContent="No se pudo recuperar el borrador."}
+        }
         schedule();
     }
 

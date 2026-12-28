@@ -2,6 +2,14 @@
  const $=id=>document.getElementById(id);
  const msg=$('mensaje'),board=$('tablero'),table=$('tabla'),picker=$('aprobados');
  const [{leer},{etapas,estados,separar,guardar}]=await Promise.all([import('./resumen.js'),import('./produccion.js')]);
+ const {balance,movimientos,pesos}=await import('./cobros.js');
+ let payments=null;
+ function paymentLink(parent,p){
+  const a=add(parent,'a');a.href='pagos.html?pedido='+encodeURIComponent(p.id);
+  if(!payments){a.textContent='Consultar pagos';return}
+  const {cobrado,resta}=balance(p,payments);
+  a.textContent='Cobrado '+pesos(cobrado)+(p.etapa==='Cancelado'?'':resta?' · Resta '+pesos(resta):' · Saldado');
+ }
  let orders=[],available=[],busy=false,dragged=null,mode=localStorage.getItem('dc2-vista')==='tabla'?'tabla':'tablero';
  const money=n=>n.toLocaleString('es-AR',{style:'currency',currency:'ARS'});
  const date=p=>p.entrega?p.entrega.split('-').reverse().join('/'):'Sin fecha';
@@ -34,11 +42,11 @@
   board.replaceChildren();table.replaceChildren();
   if(mode==='tabla'){
    const t=add(table,'table'),head=add(add(t,'thead'),'tr'),body=add(t,'tbody');
-   for(const h of ['Pedido','Cliente','Detalle','Entrega','Total','Estado'])add(head,'th',h);
+   for(const h of ['Pedido','Cliente','Detalle','Entrega','Total','Pagos','Estado'])add(head,'th',h);
    for(const p of shown){
     const row=add(body,'tr');add(row,'td',code(p));link(add(row,'td'),p);
     for(const value of [p.pedido,date(p),money(p.total)])add(row,'td',value);
-    choose(add(row,'td'),p);
+    paymentLink(add(row,'td'),p);choose(add(row,'td'),p);
    }
    return;
   }
@@ -56,7 +64,7 @@
     card.ondragend=()=>{dragged=null;for(const c of board.children)c.classList.remove('destino')};
     add(add(card,'small',code(p)),'time',date(p));
     link(card,p);add(card,'p',p.pedido);
-    add(add(card,'footer','Total presupuestado'),'strong',money(p.total));choose(card,p);
+    add(add(card,'footer','Total presupuestado'),'strong',money(p.total));paymentLink(card,p);choose(card,p);
    }
   }
  }
@@ -88,7 +96,7 @@
   if(busy)return;
   busy=true;msg.textContent='Cargando pedidos…';
   try{
-   const [rows,map]=await Promise.all([leer(db),estados(db)]);
+   const [rows,map,moves]=await Promise.all([leer(db),estados(db),movimientos(db).catch(()=>null)]);payments=moves;
    const result=separar(rows,map);
    orders=result.pedidos;available=result.pendientes;
    render();msg.textContent='';

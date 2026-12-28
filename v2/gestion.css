@@ -1,0 +1,18 @@
+﻿body.dc main.gestion{max-width:1060px}
+.gestion section{margin:16px 0;padding:clamp(16px,3vw,28px);background:var(--card);border:1px solid var(--line);border-radius:18px;overflow-wrap:anywhere}
+.metricas,.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
+.metricas section{margin:0;border-top:3px solid #c98b95}
+.metricas strong{display:block;font-size:24px;color:var(--accent)}
+.metricas section:first-child strong{color:var(--green)}
+.gestion label{display:block;font-size:14px;margin-bottom:14px;min-width:0}
+.gestion :is(input:not([type=checkbox]),textarea,select){display:block;width:100%;margin:6px 0 12px}
+.gestion textarea{resize:vertical;line-height:1.6}
+.gestion p{color:var(--muted)}
+.gestion #mensaje{color:var(--accent);font-weight:600}
+.dc .gestion .primario{background:#8c3b4e;color:white;padding:12px 22px}
+.gestion h2{margin:24px 0 12px}
+.gestion ul{list-style:none;padding:0}
+.gestion li{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:12px 0}
+.gestion li button{color:var(--accent)}
+.gestion #abrir{display:inline-block;padding:10px}
+.gestion [hidden]{display:none!important}

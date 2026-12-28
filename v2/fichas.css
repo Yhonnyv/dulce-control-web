@@ -1,0 +1,99 @@
+﻿@import url('https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+body.estudio{font:14px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;--pale:#f3efea;--tabs:#efe9e2}
+body.estudio.dark{--pale:#29211f;--tabs:#29211f;--line:#362c29;--text:#f5efea;--muted:#b5a59e}
+.estudio main.contenido{max-width:1440px;padding:32px}
+.estudio #fichas{scroll-margin-top:90px}
+.estudio #fichas h1,.estudio #fichas h2,.estudio main dialog h2,.estudio .nombre-ficha{font:600 30px/1.2 Fraunces,Georgia,serif;letter-spacing:normal;margin:0;color:var(--text)}
+.enc-fichas,.entre,.filtros-fichas,.extras,.escalador,.reloj,.linea-ficha{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.enc-fichas,.entre,.linea-ficha{justify-content:space-between}
+.enc-fichas{align-items:flex-end;gap:16px}
+.enc-fichas p{font-size:14px;color:var(--muted);margin:4px 0 0}
+#fichas button,.estudio dialog button{margin:0}
+#fichas #nueva,.estudio #receta button:not([type=button]){padding:10px 16px;font-weight:500;font-size:14px;border-radius:12px;background:#8c3b4e;color:white;border:0}
+#fichas #nueva:hover{background:#732e3f}
+.filtros-fichas{margin:24px 0}
+.filtros-fichas .lupa{position:relative;flex:1;min-width:min(220px,100%);max-width:448px}
+.lupa svg{position:absolute;left:14px;top:50%;transform:translateY(-50%)}
+#fichas #buscar-ficha,#fichas #grupo{width:100%;padding:8px 12px 8px 36px;font:inherit;border-radius:12px;margin:0;min-height:39px}
+#fichas #grupo{width:auto;padding:8px 12px;max-width:100%}
+#tipos{display:flex;overflow:auto;max-width:100%;padding:4px;background:var(--tabs);border:1px solid var(--line);border-radius:12px}
+#tipos button{padding:6px 12px;font-size:12px;font-weight:500;line-height:16px;border:0;border-radius:8px;background:none;color:var(--muted)}
+#tipos [aria-pressed=true]{background:var(--card);box-shadow:0 1px 2px #20161010;color:var(--text)}
+#rejilla{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+#rejilla article{border:1px solid var(--line);background:var(--card);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s}
+#rejilla article:hover{border-color:#8c3b4e80}
+#rejilla button{border:0;padding:0;background:none;color:inherit}
+#rejilla .portada{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;background:var(--pale);color:var(--muted);height:160px;flex-shrink:0;overflow:hidden;border-radius:0;font-size:12px;font-weight:500}
+.portada svg{opacity:.6}
+.portada span{padding:0 16px}
+.portada img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+#rejilla article:hover img{transform:scale(1.03)}
+.cuerpo{padding:16px;flex:1;display:flex;flex-direction:column}
+.cuerpo .entre{flex-wrap:nowrap;align-items:start;gap:8px}
+.cuerpo .entre>div{min-width:0}
+.cuerpo small{font-size:11px;display:block;color:var(--muted);line-height:1.5;letter-spacing:normal}
+#rejilla .nombre-ficha{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;line-height:1.5;text-align:left;margin:2px 0 7px;overflow-wrap:anywhere}
+#rejilla .nombre-ficha:hover,#rejilla .heart[aria-pressed=true]{color:var(--accent)}
+#rejilla .heart{padding:6px;flex-shrink:0;color:#a08f88}
+.heart[aria-pressed=true] svg{fill:currentColor}
+.cuerpo .precios{border-top:1px solid var(--line);margin-top:auto;padding-top:16px;align-items:end}
+.precios strong,.metricas-ficha strong{font:600 14px/1.5 "JetBrains Mono",monospace;display:block;overflow-wrap:anywhere}
+.precios>div:last-child{text-align:right}
+.precios>div:last-child strong,.metricas-ficha div:nth-child(3) strong{color:var(--green)}
+.precios>div:first-child small:last-child{font-family:"JetBrains Mono",monospace}
+.cuerpo .pie-ficha{align-items:center;margin-top:12px;font-size:12px;gap:2px}
+#rejilla .pie-ficha>button{color:var(--accent);font-weight:500;text-align:left}
+#rejilla .pie-ficha>button:hover{text-decoration:underline}
+.pie-ficha>div{display:flex;gap:3px;color:var(--muted)}
+#rejilla .pie-ficha div button{padding:6px;border-radius:8px}
+#rejilla div button.trash{color:#c04444}
+#rejilla .pie-ficha div button:hover{background:var(--pale)}
+.extras,#revision,#trash-box{margin-top:22px}
+#revision label{display:block;margin:10px auto}
+#revision select{width:100%}
+.vacio{grid-column:1/-1;padding:48px;text-align:center;background:var(--card);border-radius:16px}
+#fichas .vacio h2,.estudio main dialog h2{font-size:23px}
+#rejilla .vacio button{color:var(--accent)}
+.estudio dialog{width:min(768px,96vw);max-height:90dvh;overflow:auto;border:1px solid var(--line);background:var(--card);color:var(--text);padding:24px;border-radius:20px;box-shadow:0 24px 70px #20161026}
+.estudio dialog::backdrop{background:#24181377;backdrop-filter:blur(3px)}
+body:has(dialog[open]){overflow:hidden}
+.estudio #editor,.estudio #detalle.cocina{width:min(896px,96vw)}
+#editor #receta{border:none;box-shadow:none;padding:0!important;margin:0!important;gap:12px}
+#editor #modo{padding-right:36px}
+#cerrar-editor{position:absolute;right:16px;top:12px;z-index:1;font-size:20px;padding:4px 12px}
+#editor label{font-size:12px;font-weight:500}
+#editor #receta input,#editor #receta select,#editor textarea{font-size:14px;display:block;width:100%;margin:4px 0 0}
+#editor #receta input[type=checkbox]{display:inline;width:auto;accent-color:var(--accent)}
+#editor .datos-lote{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fin-ficha{display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px}
+#editor .fin-ficha #cancelar-ficha{border:none;color:var(--muted);background:none}
+#editor #receta .fin-ficha button{font-size:14px;padding:10px 16px}
+.estudio #receta .datos-lote label{min-width:0}
+.estudio #fichas .extras button{font-size:13px}
+.estudio #editor #receta input[type=checkbox]{width:auto}
+#editor #receta button[hidden]{display:none}
+#rejilla .entre button:focus-visible{outline-offset:-2px}
+#editor #eliminar-editor{order:10}
+#editor #receta #eliminar-editor{background:#ad3040;color:white}
+#error-editor{position:sticky;bottom:0;color:#c84e4e;background:var(--card)}
+#estado:empty{display:none}
+#detalle h3{font-size:16px;margin:22px 0 10px;font-weight:600}
+#detalle p,#detalle small{color:var(--muted)}
+#detalle .entre{margin:6px 0}
+.escalador{font-size:12px;padding:12px 0 16px;border-bottom:1px solid var(--line)}
+.escalador input{width:90px}
+.escalador button,#detalle .reloj button{padding:7px 12px;border:none;background:var(--pale)}
+.escalador button[aria-pressed=true],.escalador button:last-child{background:#8c3b4e;color:white}
+.escalador button:last-child{margin-left:auto}
+.metricas-ficha{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.metricas-ficha>div,.reloj{background:var(--bg);padding:14px;border-radius:12px}
+.linea-ficha{padding:10px 0;border-bottom:1px solid var(--line);color:var(--text)!important}
+.linea-ficha span:first-of-type{margin-right:auto}
+.linea-ficha:has(:checked){opacity:.55;text-decoration:line-through}
+.linea-ficha input{width:22px;height:22px;accent-color:var(--accent)}
+.pasos{white-space:pre-wrap}
+.cocina .pasos,.cocina .linea-ficha{font-size:19px;line-height:1.8}
+.reloj strong{font:600 30px monospace}
+@media(max-width:1279px){#rejilla{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1023px){#rejilla{grid-template-columns:repeat(2,minmax(0,1fr))}.estudio main.contenido{padding:20px}.metricas-ficha{grid-template-columns:1fr 1fr}}
+@media(max-width:639px){#rejilla,#editor .datos-lote{grid-template-columns:1fr}.estudio main.contenido{padding:15px}.estudio dialog{padding:16px}.estudio #fichas h1{font-size:24px}#tipos button{padding-inline:9px}.filtros-fichas .lupa{max-width:none}}

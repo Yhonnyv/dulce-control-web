@@ -20,6 +20,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         ingredient.elements.precio.value = item.precio_presentacion;
     };
     const $=id=>document.getElementById(id);
+    const studio=typeof RecetarioStudio==="undefined"?null:RecetarioStudio.start(db,filter);
     let fichas=[],actual=null,editing=false;
     // En bases anteriores, archivar una ficha importada la devolvería a pendientes.
     const canRemove=item=>!!item && (item.eliminada===false ||
@@ -81,7 +82,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             if(state==="listas" && item.archivado) return false;
             if(state==="pendientes" && !item.archivado) return false;
             if(reason && !reasons(item).includes(reason)) return false;
-            return normalize(item.nombre).includes(q);
+            return normalize(item.nombre+" "+(item.categoria||"")).includes(q);
         });
         if(state==="pendientes" || reason) visible.sort((a,b)=>reasons(a).length-reasons(b).length);
         $("ficha").replaceChildren(...visible.map(x=>new Option((x.archivado?"Por revisar · ":"Lista · ")+x.nombre,x.id)));
@@ -90,6 +91,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         $("resultados-fichas").textContent=visible.length
             ? "Mostrando "+visible.length+" de "+fichas.length
             : "Sin coincidencias. Probá otro nombre o cambiá los filtros.";
+        studio?.draw(visible);
         show();
     }
     $("estado-ficha").onchange=()=>{
@@ -106,11 +108,12 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         const {data,error}=await db.from("recetas").select("*").order("nombre");
         if(error){$("conteo").textContent="No se pudo cargar el recetario.";return}
         fichas=data.filter(x=>!x.eliminada && (!x.archivado||x.ficha_origen));
+        studio?.load(fichas,ingredients);
         trash=data.filter(x=>x.eliminada);
         $("papelera").textContent="Papelera ("+trash.length+")";
         $("papel").replaceChildren(...trash.map(x=>new Option(x.nombre,x.id)));
         $("restaurar").disabled=$("papel").disabled=!trash.length;
-        const groups=[...new Set(fichas.map(x=>x.categoria).filter(Boolean))].sort();
+        const groups=[...new Set([...(studio?.categories||[]),...fichas.map(x=>x.categoria).filter(Boolean)])];
         const group=$("grupo").value;
         $("grupo").replaceChildren(new Option("Todas las categorías",""),...groups.map(x=>new Option(x,x)));
         if(groups.includes(group))$("grupo").value=group;
@@ -140,6 +143,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
     $("buscar-ficha").oninput=filter;
     $("ficha").onchange=show;
     function clearReview(){
+        studio?.close();$("error-editor").textContent="";
         revision++;$("partes").replaceChildren();
         $("eliminar-editor").hidden=true;editing=false;actual=null;$("costo-lote").textContent="";recipe.reset();list.replaceChildren();$("modo").textContent="Nueva receta";
         $("nota").textContent="";$("cancelar-ficha").hidden=true;
@@ -150,7 +154,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
     $("nueva").onclick=()=>{
         if(!canReplace())return;
         clearReview();
-        recipe.elements.nombre.focus();
+        studio?.openEditor();recipe.elements.nombre.focus();
     };
     $("editar").onclick=()=>openRecipe(false);
     $("duplicar").onclick=()=>openRecipe(true);
@@ -172,6 +176,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             $("nota").textContent="Los cambios se aplican a futuras cotizaciones.";
             recipe.elements.nombre.value=copy?"Copia de "+item.nombre:item.nombre;
             for(const k of fields)$(k).value=item[k]??(k==="merma"?0:"");
+            studio?.openEditor(item);
             for(const part of item.subrecetas||[])addPart(part);
             for(const line of data)addRow(line);
             costPreview();
@@ -212,6 +217,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         $("modo").textContent="Revisar "+item.nombre;
         $("nota").textContent="Revisá cada ingrediente, su precio y la cantidad del lote completo. Podés reemplazar una fila por una subreceta vinculada. Al guardar quedará disponible para cotizar.";
         recipe.elements.nombre.value=item.nombre+" (lote)";
+        studio?.openEditor(item);
         for(const row of item.ficha_origen.filas)addRow(row);
         costPreview();recipe.scrollIntoView();
     };
@@ -266,11 +272,16 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             }catch{if(rev===revision)out.textContent="No se pudo calcular el costo de las subrecetas.";return;}
         }
         const meta=recipeData();
-        out.textContent=describe(round(cents*(1+meta.merma/100)),meta.porciones_lote);
+        const raw=round(cents*(1+meta.merma/100));
+        out.textContent=describe(raw,meta.porciones_lote);
+        if(studio){
+            const t=studio.meta(),p=studio.price(raw,t);
+            out.textContent+=" · Costo total "+studio.fmt(p.total)+" · Sugerido ("+t.margen+"%) "+studio.fmt(p.suggested);
+        }
     }
-    for(const id of ["componentes","partes","merma","porciones_lote"])$(id).addEventListener("input",costPreview);
+    for(const id of ["componentes","partes","merma","porciones_lote","hora","labor","indirectos","envase","margen"])$(id).addEventListener("input",costPreview);
     function addRow(source) {
-        if (!ingredients.length) { status.textContent = "Cargá un ingrediente primero."; return; }
+        if (!ingredients.length) { $("error-editor").textContent=status.textContent = "Cargá un ingrediente primero."; return; }
         const row = document.createElement("div");
         const select = document.createElement("select");
         select.setAttribute("aria-label","Ingrediente");
@@ -319,9 +330,10 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 for(const group of [lines,parts])if(new Set(group.map(x=>x.id)).size!==group.length)throw Error("Unificá los componentes repetidos.");
                 if(actual && !editing && !confirm("¿Confirmás los ingredientes y el costo por lote para habilitar esta receta?"))return;
                 if(parts.length||fields.some(k=>meta[k]!==null&&meta[k]!==""&&meta[k]!==0)||fichas.some(x=>Array.isArray(x.subrecetas))){
-                    result=await db.rpc("guardar_lote_dc",{ficha:actual,titulo:values.nombre.trim(),componentes:lines,partes:parts,datos:meta});
+                    if(studio)meta.tecnica=studio.meta();
+                    result=await db.rpc(studio?"guardar_ficha_studio":"guardar_lote_dc",{ficha:actual,titulo:values.nombre.trim(),componentes:lines,partes:parts,datos:meta});
                     if(result.error?.message?.includes("circular"))throw Error("Revisá los vínculos. Una receta no puede incluirse a sí misma ni superar cinco niveles.");
-                    if(result.error?.code==="PGRST202")throw Error("Falta instalar Recetario.sql en Supabase.");
+                    if(result.error?.code==="PGRST202")throw Error("Falta instalar Fichas-Studio.sql en Supabase.");
                 }else result=actual ? await db.rpc(editing?"editar_receta":"activar_ficha",{ficha:actual,titulo:values.nombre.trim(),componentes:lines}) : await db.rpc("crear_receta",{nombre_receta:values.nombre.trim(),ingredientes:lines});
             } else {
                 result=await db.from("materiales").insert({nombre:values.nombre.trim(),unidad:values.unidad.trim(),precio_unitario:values.precio});
@@ -336,10 +348,13 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                     select.required=true;
                     select.value=previous;
                 }
-                costPreview();summary(selected());
+                costPreview();summary(selected());studio?.load(fichas,ingredients);
             }
             status.textContent="Guardado.";
-        } catch(error){status.textContent=error.message;} finally {button.disabled=false;}
+        } catch(error){status.textContent=error.message;if(form===recipe)$("error-editor").textContent=error.message;} finally {button.disabled=false;}
     };
     try {await load();await refresh();} catch {status.textContent="No se pudieron cargar los ingredientes.";}
+    if(typeof location!=="undefined"&&new URLSearchParams(location.search).get("ia")==="receta"){
+        try{studio?.openEditor();await (await import("./borrador.js")).aplicar(db,"receta")}catch{status.textContent="No se pudo recuperar el borrador."}
+    }
 });
