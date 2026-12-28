@@ -1,9 +1,15 @@
 ﻿const RecetarioStudio=(()=>{
  const categories=['Tortas Clásicas','Tortas de Evento','Tartas y Pies','Boxes y Mesa Dulce','Pastelería Seca','Subrecetas y Bases','Rellenos y Coberturas'];
+ const BUCKET='recetas-fotos';
  const fmt=n=>n==null?'—':(n/100).toLocaleString('es-AR',{style:'currency',currency:'ARS',minimumFractionDigits:0,maximumFractionDigits:2});
- const norm=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
- const paths={heart:'M12 21 3 12C-3 5 6-1 12 6c6-7 15-1 9 6Z',copy:'M9 9h12v12H9ZM5 15H3V3h12v2',edit:'M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4M13 21h8',trash:'M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7',cake:'M3 20h18V9L3 15ZM3 17q3 2 6 0t6 0t6 0M16 10V5m0-2v1'};
- const photos={roggel_argentino:/rog+el/,chocotorta_artisan:/chocotorta/,macarons_box:/macaron/,wedding_cake:/boda|casamiento/,lemon_pie:/lemon pie|pie de limon/};
+ const paths={
+  heart:'M12 21 3 12C-3 5 6-1 12 6c6-7 15-1 9 6Z',
+  copy:'M9 9h12v12H9ZM5 15H3V3h12v2',
+  edit:'M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4M13 21h8',
+  trash:'M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7',
+  camera:'M4 8h3l2-3h6l2 3h3v11H4ZM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'
+ };
+ function hasPhoto(t){return Boolean(t?.foto_activa&&typeof t?.foto_path==='string'&&t.foto_path.includes('/'))}
  function scale(base,target,mold=false){return base>0&&target>0?Math.max(.25,Math.pow(target/base,mold?2:1)):1}
  function price(raw,t={},factor=1){
   if(raw==null)return {};
@@ -37,8 +43,25 @@
   for(const r of rows)compute(r.id);
   return costs;
  }
+ async function compressPhoto(file){
+  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Elegí una imagen JPG, PNG o WebP.');
+  if(file.size>10485760)throw Error('La imagen supera los 10 MB.');
+  const url=URL.createObjectURL(file);
+  try{
+   const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('No se pudo leer la imagen.'));i.src=url});
+   const max=900,ratio=Math.min(1,max/Math.max(img.width||1,img.height||1));
+   const w=Math.max(1,Math.round(img.width*ratio)),h=Math.max(1,Math.round(img.height*ratio));
+   const canvas=document.createElement('canvas');
+   canvas.width=w;canvas.height=h;
+   const ctx=canvas.getContext('2d');
+   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
+   if(!blob)throw Error('No se pudo procesar la imagen.');
+   return blob;
+  }finally{URL.revokeObjectURL(url)}
+ }
  function start(db,filter){
-  const $=id=>document.getElementById(id),grid=$('rejilla'),detail=$('detalle'),editor=$('editor');
+  const $=id=>document.getElementById(id),grid=$('rejilla'),detail=$('detalle'),editor=$('editor'),photoModal=$('modal-foto');
   const add=(parent,tag,text='',cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el};
   function button(parent,label,fn,key){
    const b=add(parent,'button',key?'':label,key||'');b.type='button';b.onclick=fn;
@@ -50,10 +73,57 @@
   }
   const status=msg=>{$('estado').textContent=msg};
   let type='todas',costs=new Map(),version=0,timer=null;
-  const keys=['molde','labor','hora','margen','indirectos','envase','horno','forma','alergenos','foto-ficha'];
+  let editorPhotoPath='',photoTarget=null,photoBusy=false,uidCache=null;
+  const signedUrls=new Map();
+  const keys=['molde','labor','hora','margen','indirectos','envase','horno','forma','alergenos'];
+
+  async function currentUid(){
+   if(uidCache)return uidCache;
+   const {data,error}=await db.auth.getUser();
+   if(error||!data?.user?.id)throw Error('Volvé a iniciar sesión.');
+   uidCache=data.user.id;return uidCache;
+  }
+  async function uploadToBucket(file,oldPath){
+   if(!db.storage)throw Error('El almacenamiento de imágenes no está disponible.');
+   const blob=await compressPhoto(file);
+   const uid=await currentUid();
+   const newPath=uid+'/'+crypto.randomUUID()+'.jpg';
+   const {error}=await db.storage.from(BUCKET).upload(newPath,blob,{contentType:'image/jpeg',upsert:false});
+   if(error)throw Error('No se pudo subir la imagen. Revisá la conexión.');
+   const {data:signed}=await db.storage.from(BUCKET).createSignedUrl(newPath,3600);
+   if(signed?.signedUrl)signedUrls.set(newPath,signed.signedUrl);
+   if(oldPath&&oldPath!==newPath)db.storage.from(BUCKET).remove([oldPath]).catch(()=>{});
+   return newPath;
+  }
+  async function hydrateUrls(rows){
+   if(!db.storage)return;
+   const missing=[...new Set(rows.map(r=>r.tecnica?.foto_path).filter(p=>p&&!signedUrls.has(p)))];
+   if(!missing.length)return;
+   try{
+    const {data,error}=await db.storage.from(BUCKET).createSignedUrls(missing,3600);
+    if(error||!Array.isArray(data))return;
+    for(const item of data){if(item.path&&item.signedUrl)signedUrls.set(item.path,item.signedUrl)}
+    for(const img of grid.querySelectorAll('img[data-path]')){
+     const url=signedUrls.get(img.dataset.path);
+     if(url&&img.src!==url)img.src=url;
+    }
+   }catch{}
+  }
+  function paintEditorPhoto(){
+   const active=$('foto-activa'),removeBtn=$('foto-quitar'),info=$('foto-estado');
+   if(!editorPhotoPath){
+    active.checked=false;active.disabled=true;removeBtn.hidden=true;
+    info.textContent='Sin imagen (no se mostrará ningún recuadro en la ficha).';
+   }else{
+    active.disabled=false;removeBtn.hidden=false;
+    info.textContent=active.checked?'Imagen cargada y visible en la ficha.':'Imagen guardada pero desactivada (oculta en la ficha).';
+   }
+  }
   function meta(){
    const t={esBase:$('esBase').checked};
    for(const k of keys)t[k]=$(k).type==='number'?Number($(k).value)||0:$(k).value;
+   if(editorPhotoPath){t.foto_path=editorPhotoPath;t.foto_activa=Boolean($('foto-activa').checked)}
+   else{t.foto_activa=false}
    return t;
   }
   function openEditor(r){
@@ -62,10 +132,109 @@
    for(const k of keys)$(k).value=t[k]??$(k).defaultValue??'';
    $('forma').value=t.forma||'Redondo';
    $('esBase').checked=!!t.esBase;
+   editorPhotoPath=typeof t.foto_path==='string'?t.foto_path:'';
+   $('foto-activa').checked=Boolean(editorPhotoPath&&t.foto_activa);
+   $('foto-archivo').value='';
+   paintEditorPhoto();
    $('cancelar-ficha').hidden=false;
    if(!r){$('modo').textContent='Nueva receta / ficha técnica';$('nota').textContent='Podés combinar ingredientes y subrecetas existentes sin duplicar costos.'}
    if(!editor.open)editor.showModal();editor.scrollTop=0;
   }
+  $('foto-activa').onchange=paintEditorPhoto;
+  $('foto-subir').onclick=()=>$('foto-archivo').click();
+  $('foto-archivo').onchange=async()=>{
+   const file=$('foto-archivo').files?.[0];
+   if(!file)return;
+   $('foto-subir').disabled=true;$('foto-estado').textContent='Subiendo imagen…';
+   try{
+    editorPhotoPath=await uploadToBucket(file,editorPhotoPath);
+    $('foto-activa').checked=true;
+    paintEditorPhoto();
+   }catch(err){$('foto-estado').textContent=err.message}
+   finally{$('foto-subir').disabled=false;$('foto-archivo').value=''}
+  };
+  $('foto-quitar').onclick=()=>{
+   if(!editorPhotoPath)return;
+   const old=editorPhotoPath;
+   editorPhotoPath='';$('foto-activa').checked=false;
+   signedUrls.delete(old);
+   db.storage?.from(BUCKET).remove([old]).catch(()=>{});
+   paintEditorPhoto();
+  };
+
+  async function saveQuickPhoto(r,patch){
+   const next={...(r.tecnica||{}),...patch};
+   if(!next.foto_path)delete next.foto_path;
+   const {error}=await db.from('recetas').update({tecnica:next}).eq('id',r.id).select('id').single();
+   if(error)throw Error('No se pudo guardar el cambio de imagen. Revisá la conexión.');
+   r.tecnica=next;
+  }
+  async function paintPhotoModal(){
+   const r=photoTarget;if(!r)return;
+   const t=r.tecnica||{},path=typeof t.foto_path==='string'?t.foto_path:'',active=Boolean(path&&t.foto_activa);
+   $('modal-foto-titulo').textContent='Imagen · '+r.nombre;
+   $('modal-foto-msg').textContent='';
+   const prev=$('modal-foto-preview');
+   $('modal-foto-toggle').hidden=!path;
+   $('modal-foto-borrar').hidden=!path;
+   $('modal-foto-toggle').textContent=active?'Desactivar imagen (que no aparezca nada)':'Mostrar imagen en la ficha';
+   $('modal-foto-subir').textContent=path?'Cambiar imagen':'Agregar imagen';
+   if(path&&!signedUrls.has(path)&&db.storage){
+    const {data}=await db.storage.from(BUCKET).createSignedUrl(path,3600).catch(()=>({}));
+    if(data?.signedUrl)signedUrls.set(path,data.signedUrl);
+   }
+   const url=path?signedUrls.get(path):'';
+   if(url){
+    prev.hidden=false;prev.src=url;prev.alt=r.nombre;
+    $('modal-foto-estado').textContent=active?'Imagen visible en la ficha del recetario.':'Imagen desactivada: no aparece ningún recuadro en la ficha.';
+   }else{
+    prev.hidden=true;prev.removeAttribute('src');
+    $('modal-foto-estado').textContent='Esta receta no tiene imagen. En la ficha no aparece ningún recuadro.';
+   }
+  }
+  function openPhotoModal(r){
+   photoTarget=r;$('modal-foto-archivo').value='';
+   paintPhotoModal();
+   if(!photoModal.open)photoModal.showModal();
+  }
+  $('modal-foto-cerrar').onclick=()=>photoModal.close();
+  $('modal-foto-subir').onclick=()=>$('modal-foto-archivo').click();
+  $('modal-foto-archivo').onchange=async()=>{
+   const file=$('modal-foto-archivo').files?.[0];
+   if(!file||!photoTarget||photoBusy)return;
+   photoBusy=true;$('modal-foto-msg').textContent='Subiendo imagen…';
+   try{
+    const newPath=await uploadToBucket(file,photoTarget.tecnica?.foto_path);
+    await saveQuickPhoto(photoTarget,{foto_path:newPath,foto_activa:true});
+    await paintPhotoModal();filter();
+    $('modal-foto-msg').textContent='Imagen guardada y activada.';
+   }catch(err){$('modal-foto-msg').textContent=err.message}
+   finally{photoBusy=false;$('modal-foto-archivo').value=''}
+  };
+  $('modal-foto-toggle').onclick=async()=>{
+   if(!photoTarget||photoBusy||!photoTarget.tecnica?.foto_path)return;
+   photoBusy=true;const next=!photoTarget.tecnica.foto_activa;
+   try{
+    await saveQuickPhoto(photoTarget,{foto_activa:next});
+    await paintPhotoModal();filter();
+    $('modal-foto-msg').textContent=next?'Imagen activada en la ficha.':'Imagen desactivada: no se muestra nada en la ficha.';
+   }catch(err){$('modal-foto-msg').textContent=err.message}
+   finally{photoBusy=false}
+  };
+  $('modal-foto-borrar').onclick=async()=>{
+   if(!photoTarget||photoBusy||!photoTarget.tecnica?.foto_path)return;
+   if(!confirm('¿Eliminar la imagen de «'+photoTarget.nombre+'»?'))return;
+   photoBusy=true;const old=photoTarget.tecnica.foto_path;
+   try{
+    await saveQuickPhoto(photoTarget,{foto_path:null,foto_activa:false});
+    signedUrls.delete(old);
+    db.storage?.from(BUCKET).remove([old]).catch(()=>{});
+    await paintPhotoModal();filter();
+    $('modal-foto-msg').textContent='Imagen eliminada.';
+   }catch(err){$('modal-foto-msg').textContent=err.message}
+   finally{photoBusy=false}
+  };
+
   $('cerrar-editor').onclick=()=> $('cancelar-ficha').click();
   editor.oncancel=e=>{e.preventDefault();$('cancelar-ficha').click()};
   detail.onclose=()=>clearInterval(timer);
@@ -106,16 +275,19 @@
   }
   function draw(rows){
    grid.replaceChildren();
+   const withPhotos=[];
    for(const r of rows){
     const t=r.tecnica||{},base=costs.get(r.id),v=price(base?.raw,t);
     if(type==='fav'&&!r.favorita||type==='main'&&(t.esBase||r.archivado)||type==='sub'&&!t.esBase)continue;
-    const card=add(grid,'article'),open=()=>r.archivado?action(r,'revisar'):show(r,base);
-    const cover=button(card,'',open);cover.className='portada';cover.setAttribute('aria-label','Ver '+r.nombre);
-    const photo=t['foto-ficha']||Object.keys(photos).find(k=>photos[k].test(norm(r.nombre)));
-    const fallback=()=>{cover.innerHTML='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="'+paths.cake+'"/></svg>';add(cover,'span',r.nombre)};
-    if(Object.hasOwn(photos,photo)){
-     const img=add(cover,'img');img.alt=r.nombre;img.loading='lazy';img.onerror=fallback;img.src='./'+photo+'.jpg';
-    }else fallback();
+    const card=add(grid,'article','','ficha-card'+(t.esBase?' es-sub':'')),open=()=>r.archivado?action(r,'revisar'):show(r,base);
+    if(hasPhoto(t)){
+     withPhotos.push(r);
+     const cover=button(card,'',open);cover.className='portada';cover.setAttribute('aria-label','Ver '+r.nombre);
+     const img=add(cover,'img');img.alt=r.nombre;img.loading='lazy';img.dataset.path=t.foto_path;
+     img.onerror=()=>cover.remove();
+     const cached=signedUrls.get(t.foto_path);
+     if(cached)img.src=cached;
+    }
     const body=add(card,'div','','cuerpo'),top=add(body,'div','','entre'),left=add(top,'div');
     add(left,'small',(r.categoria||'Sin categoría')+' · '+(r.archivado?'Por revisar':t.esBase?'Subreceta':r.porciones_lote?r.porciones_lote+' porciones':'1 lote'));
     button(left,r.nombre,open).className='nombre-ficha';
@@ -135,9 +307,15 @@
     const foot=add(body,'div','','entre pie-ficha');
     button(foot,r.archivado?'Completar ficha':'Ver ficha y escalar',open);
     const ops=add(foot,'div');
-    if(!r.archivado){button(ops,'Duplicar',()=>action(r,'duplicar'),'copy');button(ops,'Editar',()=>action(r,'editar'),'edit')}
+    if(!r.archivado){
+     const cam=button(ops,hasPhoto(t)?'Cambiar o desactivar imagen':'Agregar imagen',()=>openPhotoModal(r),'camera');
+     if(hasPhoto(t))cam.setAttribute('aria-pressed','true');
+     button(ops,'Duplicar',()=>action(r,'duplicar'),'copy');
+     button(ops,'Editar',()=>action(r,'editar'),'edit');
+    }
     button(ops,'Eliminar',()=>action(r,'borrar'),'trash');
    }
+   if(withPhotos.length)hydrateUrls(withPhotos);
    if(!grid.children.length){
     const empty=add(grid,'div','','vacio');add(empty,'h2','No hay recetas en esta vista');add(empty,'p','Cambiá el filtro o creá una ficha técnica nueva con tus costos reales.');button(empty,'Crear receta',()=>$('nueva').click());
    }
@@ -209,6 +387,6 @@
   }
   return {load,draw,meta,openEditor,close:()=>editor.close(),categories,price,fmt};
  }
- return {start,price,scale,amounts};
+ return {start,price,scale,amounts,hasPhoto};
 })();
 if(typeof module!=='undefined')module.exports=RecetarioStudio;

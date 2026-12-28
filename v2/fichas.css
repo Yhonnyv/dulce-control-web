@@ -20,14 +20,21 @@ body.estudio.dark{--pale:#29211f;--tabs:#29211f;--line:#362c29;--text:#f5efea;--
 #tipos button{padding:6px 12px;font-size:12px;font-weight:500;line-height:16px;border:0;border-radius:8px;background:none;color:var(--muted)}
 #tipos [aria-pressed=true]{background:var(--card);box-shadow:0 1px 2px #20161010;color:var(--text)}
 #rejilla{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
-#rejilla article{border:1px solid var(--line);background:var(--card);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s}
+#rejilla article{border:1px solid var(--line);border-top:3px solid #c98b95;background:var(--card);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s}
+#rejilla article.es-sub{border-top-color:#70977d}
 #rejilla article:hover{border-color:#8c3b4e80}
 #rejilla button{border:0;padding:0;background:none;color:inherit}
-#rejilla .portada{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;background:var(--pale);color:var(--muted);height:160px;flex-shrink:0;overflow:hidden;border-radius:0;font-size:12px;font-weight:500}
-.portada svg{opacity:.6}
-.portada span{padding:0 16px}
-.portada img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+#rejilla .portada{display:block;background:var(--pale);height:160px;flex-shrink:0;overflow:hidden;border-radius:0}
+.portada img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
 #rejilla article:hover img{transform:scale(1.03)}
+#rejilla .pie-ficha div button.camera[aria-pressed=true]{color:var(--accent)}
+.foto-editor{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.foto-editor-acciones{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#modal-foto{max-width:460px}
+#modal-foto-preview{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin:10px 0;border:1px solid var(--line)}
+.modal-foto-acciones{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#modal-foto .primario{background:#8c3b4e;color:#fff;border:0;padding:10px 14px;border-radius:11px;font-weight:500}
+#modal-foto #modal-foto-borrar{color:#c04444;border-color:#c0444440}
 .cuerpo{padding:16px;flex:1;display:flex;flex-direction:column}
 .cuerpo .entre{flex-wrap:nowrap;align-items:start;gap:8px}
 .cuerpo .entre>div{min-width:0}
