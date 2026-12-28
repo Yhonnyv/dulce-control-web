@@ -1,6 +1,7 @@
 ﻿document.addEventListener('dulce:sesion',async({detail:db})=>{
  const $=id=>document.getElementById(id);
  const money=n=>n.toLocaleString('es-AR',{style:'currency',currency:'ARS'});
+ const dmy=d=>d?d.split('-').reverse().join('/'):'';
  const form=$('simular'),base=$('base'),month=$('mes'),query=$('buscar');
  const now=new Date();
  $('fecha').textContent=now.toLocaleDateString('es-AR',{dateStyle:'full'}).toUpperCase();
@@ -24,7 +25,7 @@
  price();
  try{
   const rows=await leer(db);
-  for(const p of rows)base.add(new Option([p.entrega,p.cliente,p.pedido].join(' · '),p.id));
+  for(const p of rows)base.add(new Option([dmy(p.entrega),p.cliente,p.pedido].join(' · '),p.id));
   base.onchange=()=>{
    const p=rows.find(x=>x.id===base.value);
    for(const [key,field] of Object.entries({ingredientsCost:'recetas',materialsCost:'materiales',laborCost:'trabajo'}))
@@ -40,7 +41,7 @@
    for(const p of found){
     const a=document.createElement('a');
     a.href='vista-previa.html?id='+encodeURIComponent(p.id);
-    a.textContent=[p.entrega,p.cliente,p.pedido,p.estado,money(p.total)].join(' · ');
+    a.textContent=[dmy(p.entrega),p.cliente,p.pedido,p.estado,money(p.total)].join(' · ');
     $('lista').append(a);
    }
    if(!found.length)$('lista').textContent=q?'Sin coincidencias en los presupuestos.':'No hay entregas aprobadas o pendientes este mes.';

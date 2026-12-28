@@ -1,5 +1,8 @@
 (async()=>{
- const {urlFotoPublica,pesosCatalogo,limpiarWhatsapp,mensajeConsultaProducto}=await import('./escaparate.js');
+ const [{urlFotoPublica,pesosCatalogo,limpiarWhatsapp,mensajeConsultaProducto},{mejorarFechas}]=await Promise.all([
+  import('./escaparate.js'),import('./fechas.js')
+ ]);
+ mejorarFechas(document);
  const $=id=>document.getElementById(id);
  const slug=new URLSearchParams(location.search).get('t')?.trim().toLowerCase()||'';
 

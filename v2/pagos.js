@@ -34,7 +34,7 @@
   rows=await cuentas(db);
   const r=resumen(rows);
   $('cobrado').textContent=pesos(r.cobrado);$('pendiente').textContent=pesos(r.resta);
-  pick.replaceChildren(...rows.map(p=>new Option([p.cliente,p.pedido,p.entrega,p.eliminado?(p.sena_devuelta===false?'Seña retenida':'Eliminado'):p.id.slice(0,6)].join(' · '),p.id)));
+  pick.replaceChildren(...rows.map(p=>new Option([p.cliente,p.pedido,p.entrega?p.entrega.split('-').reverse().join('/'):'',p.eliminado?(p.sena_devuelta===false?'Seña retenida':'Eliminado'):p.id.slice(0,6)].filter(Boolean).join(' · '),p.id)));
   if(rows.some(p=>p.id===id))pick.value=id;
   pick.disabled=!rows.length;draw();
  }

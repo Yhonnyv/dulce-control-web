@@ -1,4 +1,6 @@
 ﻿(()=>{
+ const scriptBase=document.currentScript?.src?new URL('.',document.currentScript.src):new URL('.',location.href);
+ import(new URL('fechas.js',scriptBase).href).then(m=>m.mejorarFechas(document)).catch(()=>{});
  const body=document.body;
  function theme(dark){
   body.classList.toggle('dark',dark);

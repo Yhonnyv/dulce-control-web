@@ -305,7 +305,8 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             catch(error){status.textContent=error.message;copy.disabled=false;}
         };
         const validity=p.vence_en?"Vigencia hasta "+new Date(p.vence_en).toLocaleString("es-AR"):"Validez: 48 horas desde el envío";
-        const info=["Para "+p.cliente,"Entrega: "+p.entrega,p.porciones+" porciones",p.tamano,p.decoracion,validity].filter(Boolean);
+        const dmy=d=>d?String(d).split("-").reverse().join("/"):"";
+        const info=["Para "+p.cliente,"Entrega: "+dmy(p.entrega),p.porciones+" porciones",p.tamano,p.decoracion,validity].filter(Boolean);
         $(".titulo-torta").textContent=p.pedido; $(".precio").textContent=money(p.total);
         info.forEach(line=>$("#detalle-publico").append(element("p",line)));
         $("#propuesta").hidden=false;

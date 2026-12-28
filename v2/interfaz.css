@@ -93,3 +93,9 @@ body.dc.login{padding:0;background:radial-gradient(ellipse at top left,var(--sof
 }
 .dc #receta #eliminar-editor{align-self:flex-start;margin-top:18px}
 .dc #fichas #borrar:hover,.dc #receta #eliminar-editor:hover{background:#8c2031}
+.dc-fecha-wrap{position:relative;display:flex;align-items:center;width:100%}
+.gestion .dc-fecha-wrap{margin:6px 0 12px}
+.dc .dc-fecha-wrap .dc-fecha-vis{width:100%;padding-right:42px;margin:0}
+.dc .dc-fecha-wrap .dc-fecha-btn{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;background:transparent;color:var(--muted);border-radius:8px}
+.dc .dc-fecha-wrap .dc-fecha-btn:hover:not(:disabled){background:var(--bg);color:var(--accent)}
+.dc .dc-fecha-wrap .dc-fecha-nativa{position:absolute;right:6px;bottom:2px;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;margin:0}
