@@ -21,11 +21,14 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
     };
     const $=id=>document.getElementById(id);
     let fichas=[],actual=null,editing=false;
+    // En bases anteriores, archivar una ficha importada la devolvería a pendientes.
+    const canRemove=item=>!!item && (item.eliminada===false ||
+        (item.eliminada===undefined && !item.archivado && !item.ficha_origen));
     function show(){
         const target=$("origen"),item=fichas.find(x=>x.id===$("ficha").value);
         target.replaceChildren();
         $("editar").hidden=item?.eliminada!==false || item.archivado;
-        $("borrar").hidden=item?.eliminada!==false;
+        $("borrar").hidden=!canRemove(item);
         $("revisar").hidden=!item?.archivado;
         if(!item)return;
         const data=item.ficha_origen;
@@ -92,7 +95,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
     $("buscar-ficha").oninput=filter;
     $("ficha").onchange=show;
     function clearReview(){
-        editing=false;actual=null;$("costo-lote").textContent="";recipe.reset();list.replaceChildren();$("modo").textContent="Nueva receta";
+        $("eliminar-editor").hidden=true;editing=false;actual=null;$("costo-lote").textContent="";recipe.reset();list.replaceChildren();$("modo").textContent="Nueva receta";
         $("nota").textContent="";$("cancelar-ficha").hidden=true;
     }
     $("cancelar-ficha").onclick=clearReview;
@@ -115,6 +118,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             clearReview();
             actual=item.id;
             editing=true;
+            $("eliminar-editor").hidden=!canRemove(item);
             $("cancelar-ficha").hidden=false;
             $("modo").textContent="Editar "+item.nombre;
             $("nota").textContent="Los cambios se aplican a futuras cotizaciones.";
@@ -125,28 +129,34 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         }catch{status.textContent="No se pudieron cargar los ingredientes de la receta.";}
         finally{$("editar").disabled=false;}
     };
-    $("borrar").onclick=async ()=>{
-        const item=selected();
-        if(!item || !confirm("¿Borrar «"+item.nombre+"» del recetario? Los presupuestos guardados se conservan."))return;
-        $("borrar").disabled=true;
+    async function removeRecipe(item){
+        if(!canRemove(item) || $("borrar").disabled)return;
+        const warning=actual===item.id?" Se descartarán los cambios sin guardar.":"";
+        if(!confirm("¿Eliminar «"+item.nombre+"»? Dejará de aparecer en el recetario y en nuevas cotizaciones. Los presupuestos guardados se conservan."+warning))return;
+        const buttons=[$("borrar"),$("eliminar-editor")];
+        buttons.forEach(b=>b.disabled=true);
         try{
-            const {error}=await db.from("recetas").update({archivado:true,eliminada:true})
-                .eq("id",item.id).select("id").single();
+            const fields=item.eliminada===false?{archivado:true,eliminada:true}:{archivado:true};
+            const {error}=await db.from("recetas").update(fields).eq("id",item.id).select("id").single();
             if(error)throw error;
             if(actual===item.id)clearReview();
-            fichas=fichas.filter(x=>x!==item);
+            fichas=fichas.filter(x=>x.id!==item.id);
             filter();
-            await refresh();
-            status.textContent="Receta borrada.";
-        }catch{status.textContent="No se pudo borrar la receta. Revisá la conexión.";}
-        finally{$("borrar").disabled=false;}
-    };
+            status.textContent="Se eliminó «"+item.nombre+"» del recetario.";
+        }catch{
+            status.textContent="No se pudo eliminar la receta. Revisá la conexión.";
+            return;
+        }finally{buttons.forEach(b=>b.disabled=false);}
+        try{await refresh();}catch{status.textContent+=" Recargá la página para actualizar el listado.";}
+    }
+    $("borrar").onclick=()=>removeRecipe(selected());
+    $("eliminar-editor").onclick=()=>removeRecipe(fichas.find(x=>x.id===actual));
     $("revisar").onclick=()=>{
         const item=fichas.find(x=>x.id===$("ficha").value);
         if(!item?.archivado)return;
         if(!ingredients.length){status.textContent="Cargá un ingrediente antes de revisar la ficha.";return;}
         if((list.children.length||recipe.elements.nombre.value)&&!confirm("¿Reemplazar el formulario sin guardar?"))return;
-        clearReview();actual=item.id;$("cancelar-ficha").hidden=false;
+        clearReview();actual=item.id;$("eliminar-editor").hidden=!canRemove(item);$("cancelar-ficha").hidden=false;
         $("modo").textContent="Revisar "+item.nombre;
         $("nota").textContent="Revisá cada ingrediente, su precio y la cantidad del lote completo. Para una subreceta, desglosá sus ingredientes. Al guardar quedará disponible para cotizar.";
         recipe.elements.nombre.value=item.nombre+" (lote)";

@@ -86,3 +86,10 @@ body.dc.login{padding:0;background:radial-gradient(ellipse at top left,var(--sof
 .dc #receta button[type=button]{color:var(--accent);background:var(--card);border-color:var(--line)}
 .dc.dark .contenido :is(.form-control,.form-select,.tarjeta,.resumen,.tabla-detalle td){background-color:var(--card);color:var(--text)}
 @media(max-width:1150px){.dc .dc-grid{grid-template-columns:100%;gap:0}}
+
+.dc #fichas #borrar,.dc #receta #eliminar-editor{
+ color:#fff;background:#ad3040;border:1px solid #ad3040;border-radius:11px;
+ font-weight:600;padding:10px 16px
+}
+.dc #receta #eliminar-editor{align-self:flex-start;margin-top:18px}
+.dc #fichas #borrar:hover,.dc #receta #eliminar-editor:hover{background:#8c2031}

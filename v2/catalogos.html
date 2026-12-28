@@ -23,11 +23,12 @@
 <div class="d-flex flex-wrap gap-2 my-2">
 <button type="button" class="btn btn-dark" id="nueva">Nueva receta</button>
 <button type="button" class="btn btn-outline-dark" id="editar" hidden>Editar receta</button>
-<button type="button" class="btn btn-outline-danger" id="borrar" hidden>Borrar receta</button>
+<button type="button" class="btn btn-outline-danger" id="borrar" hidden>Eliminar receta</button>
 </div>
 <div id="origen"></div>
 <button type="button" id="revisar" hidden>Completar en el formulario de recetas</button>
 </section>
-<form id="receta" class="card p-3 mb-3"><h2 id="modo">Nueva receta</h2><p id="nota"></p><button type="button" hidden id="cancelar-ficha">Cancelar</button><label>Nombre <input name="nombre" required></label><div id="componentes"></div><button type="button" id="agregar">Agregar ingrediente</button><p id="costo-lote" role="status"></p><button>Guardar receta</button></form>
+<form id="receta" class="card p-3 mb-3"><h2 id="modo">Nueva receta</h2><p id="nota"></p><button type="button" hidden id="cancelar-ficha">Cancelar</button><label>Nombre <input name="nombre" required></label><div id="componentes"></div><button type="button" id="agregar">Agregar ingrediente</button><p id="costo-lote" role="status"></p><button>Guardar receta</button>
+<button type="button" id="eliminar-editor" hidden>Eliminar receta</button></form>
 <form id="ingrediente" class="card p-3 mb-3"><h2>Ingredientes</h2><label>Ingrediente existente <select name="existente"><option value="">Nuevo ingrediente</option></select></label><label>Nombre <input name="nombre" required></label><label>Presentación <input name="cantidad" type="number" min=".000001" step=".000001" required></label><label>Unidad <select name="unidad"><option>g</option><option>kg</option><option>ml</option><option>l</option><option>u</option></select></label><label>Precio de presentación (ARS) <input name="precio" type="number" min="0" step=".01" required></label><button>Guardar ingrediente</button></form>
 <form id="material" class="card p-3"><h2>Materiales</h2><label>Nombre <input name="nombre" required></label><label>Unidad <input name="unidad" value="u" required></label><label>Precio unitario (ARS) <input name="precio" type="number" min="0" step=".01" required></label><button>Guardar material</button></form><p role="status" id="estado"></p></main></div></body></html>
