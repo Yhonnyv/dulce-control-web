@@ -20,7 +20,13 @@ export function expandirReceta(recetaId,multiplicador,recetasMap,lineasMap,ruta=
   if(qty>0)acc.set(item.ingrediente_id,(acc.get(item.ingrediente_id)||0)+qty);
  }
  for(const sub of receta.subrecetas||[]){
-  const factor=Number(sub.cantidad)*multiplicador;
+  let subFactor=Number(sub.cantidad);
+  if(sub.unidad==='g'){
+   const sr=recetasMap.get(sub.id);
+   const peso=Number(sr?.tecnica?.peso_total_g)||0;
+   subFactor=peso>0?subFactor/peso:0;
+  }
+  const factor=subFactor*multiplicador;
   if(!(factor>0))continue;
   for(const [ingId,qty] of expandirReceta(sub.id,factor,recetasMap,lineasMap,siguiente)){
    acc.set(ingId,(acc.get(ingId)||0)+qty);

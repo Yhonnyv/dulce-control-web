@@ -176,7 +176,12 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   for(const sub of receta.subrecetas||[]){
    const sr=recetas.find(r=>r.id===sub.id);
    if(!sr)continue;
-   const q=Number(sub.cantidad||1);
+   let q=Number(sub.cantidad||0);
+   if(sub.unidad==='g'){
+    const peso=Number(sr.tecnica?.peso_total_g)||0;
+    q=peso>0?q/peso:0;
+   }
+   if(!(q>0))continue;
    out.push(...recogerComponentes(sr,mult*q,sr.nombre,nextVis));
   }
   return out;

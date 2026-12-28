@@ -42,8 +42,13 @@
    for(const d of r.subrecetas||[]){
     const part=compute(d.id,[...path,id]);if(!part)return null;
     for(const mp of part.missingPrices||[])missingPrices.add(mp);
-    const cost=Math.round(part.raw*d.cantidad+1e-8);
-    subs+=cost;components.push({name:'Subreceta: '+recipes.get(d.id).nombre,unit:'lote',qty:+d.cantidad,cost,missingPrice:Boolean(part.missingPrices?.length)});
+    const sr=recipes.get(d.id);
+    const inGrams=d.unidad==='g';
+    const subWeight=inGrams?Number(sr?.tecnica?.peso_total_g):0;
+    if(inGrams&&!(subWeight>0))return null;
+    const factor=inGrams?Number(d.cantidad)/subWeight:Number(d.cantidad);
+    const cost=Math.round(part.raw*factor+1e-8);
+    subs+=cost;components.push({name:'Subreceta: '+sr.nombre,unit:inGrams?'g':'lote',qty:+d.cantidad,cost,missingPrice:Boolean(part.missingPrices?.length)});
    }
    if(!components.length)return null;
    const waste=Math.round((direct+subs)*(r.merma||0)/100+1e-8);

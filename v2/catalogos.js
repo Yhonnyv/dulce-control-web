@@ -63,13 +63,22 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             +(pesoG>0?" · Por gramo "+moneyGram((cents/100)/pesoG)+" / g ("+pesoG.toLocaleString("es-AR",{maximumFractionDigits:2})+" g)":"");
     }
     function weightEstimate(){
-        let grams=0,units=0,subs=$("partes").children.length;
+        let grams=0,units=0,subs=0;
         for(const row of list.children){
             const item=ingredients.find(i=>i.id===row.querySelector("select").value);
             const qty=Number(row.querySelector("input").value);
             if(!item||!Number.isFinite(qty)||qty<=0)continue;
             if(item.unidad_base==="g"||item.unidad_base==="ml") grams+=qty;
             else units++;
+        }
+        for(const row of $("partes").children){
+            const unitSel=Array.from(row.children||[]).find(el=>el.className==="sub-unidad");
+            const qty=Number(row.querySelector("input").value);
+            if(unitSel&&!unitSel.disabled&&unitSel.value==="g"&&Number.isFinite(qty)&&qty>0){
+                grams+=qty;
+            }else{
+                subs++;
+            }
         }
         return {grams:Math.round(grams*100)/100,units,subs};
     }
@@ -103,7 +112,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         target.textContent="";
         if(!item || item.archivado || !item.subrecetas)return;
         const info=[item.categoria,item.minutos!=null?item.minutos+" min":"",item.porciones_lote?item.porciones_lote+" porciones":"",item.merma?item.merma+"% de merma":""].filter(Boolean);
-        const parts=item.subrecetas.map(x=>x.cantidad+" × "+(fichas.find(y=>y.id===x.id)?.nombre||"No disponible"));
+        const parts=item.subrecetas.map(x=>x.cantidad+(x.unidad==="g"?" g de ":" × ")+(fichas.find(y=>y.id===x.id)?.nombre||"No disponible"));
         const details=[info.join(" · "),...parts,item.procedimiento].filter(Boolean).join("\n");
         target.textContent=details;
         try{
@@ -296,18 +305,51 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         const choices=fichas.filter(x=>!x.archivado&&x.id!==actual);
         if(!choices.length&&!source){status.textContent="Primero guardá otra receta lista para cotizar.";return;}
         if($("partes").children.length>=10){status.textContent="Se admiten hasta 10 subrecetas por preparación.";return;}
-        const row=document.createElement("div"),select=document.createElement("select"),qty=document.createElement("input"),remove=document.createElement("button");
+        const row=document.createElement("div"),select=document.createElement("select"),qty=document.createElement("input"),unitSel=document.createElement("select"),remove=document.createElement("button");
         select.setAttribute("aria-label","Subreceta");
         select.required=true;
-        select.append(new Option("Elegir subreceta",""),...choices.map(x=>new Option(x.nombre,x.id)));
+        select.append(new Option("Elegir subreceta",""),...choices.map(x=>{
+            const peso=Number(x.tecnica?.peso_total_g)||0;
+            const label=x.tecnica?.por_gramo&&peso>0?x.nombre+" (lote "+peso.toLocaleString("es-AR",{maximumFractionDigits:2})+" g)":x.nombre;
+            return new Option(label,x.id);
+        }));
         select.value=source?.id||"";
         Object.assign(qty,{type:"number",required:true,min:"0.000001",max:"10000",step:"0.000001",value:source?.cantidad??1});
-        qty.setAttribute("aria-label","Cantidad de lotes");
+        qty.setAttribute("aria-label","Cantidad de subreceta");
+        unitSel.className="sub-unidad";
+        unitSel.setAttribute("aria-label","Unidad de subreceta");
+        unitSel.append(new Option("lote","lote"),new Option("g","g"));
+        unitSel.value=source?.unidad==="g"?"g":"lote";
+        function syncUnit(userPicked){
+            const rec=fichas.find(x=>x.id===select.value);
+            const peso=Number(rec?.tecnica?.peso_total_g)||0;
+            const allowsGrams=peso>0;
+            if(allowsGrams){
+                unitSel.hidden=false;unitSel.disabled=false;
+                if(userPicked)unitSel.value=rec.tecnica?.por_gramo?"g":"lote";
+                const inG=unitSel.value==="g";
+                qty.max=inG?"1000000":"10000";
+                qty.placeholder=inG?"Gramos (g)":"Lotes";
+                if(userPicked&&inG&&Number(qty.value)===1)qty.value=Math.min(100,peso);
+            }else{
+                unitSel.value="lote";unitSel.hidden=true;unitSel.disabled=true;
+                qty.max="10000";qty.placeholder="Lotes";
+            }
+        }
+        syncUnit(false);
+        select.onchange=()=>{syncUnit(true);costPreview()};
+        unitSel.onchange=()=>{syncUnit(false);costPreview()};
         remove.type="button";remove.textContent="Quitar";remove.onclick=()=>{row.remove();costPreview()};
-        row.append(select,qty,remove);$("partes").append(row);
+        row.append(select,qty,unitSel,remove);$("partes").append(row);
     }
     $("agregar-parte").onclick=()=>{addPart();costPreview()};
     const readRows=container=>Array.from(container.children,row=>({id:row.querySelector("select").value,cantidad:row.querySelector("input").value}));
+    const readParts=()=>Array.from($("partes").children,row=>{
+        const obj={id:row.querySelector("select").value,cantidad:row.querySelector("input").value};
+        const unitSel=Array.from(row.children||[]).find(el=>el.className==="sub-unidad");
+        if(unitSel&&!unitSel.disabled&&unitSel.value==="g")obj.unidad="g";
+        return obj;
+    });
     function recipeData(){
         return {categoria:$("categoria").value.trim(),procedimiento:$("procedimiento").value.trim(),
             minutos:$("minutos").value===""?null:Number($("minutos").value),
@@ -330,7 +372,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             ids.add(item.id);
             cents+=Math.round(100*qty*item.precio_presentacion/item.cantidad_presentacion+1e-8);
         }
-        const parts=readRows($("partes")),out=$("costo-lote");
+        const parts=readParts(),out=$("costo-lote");
         if(!ids.size&&!parts.length){out.textContent="Agregá ingredientes o subrecetas.";return;}
         if(parts.length){
             if(parts.some(x=>!x.id||!(Number(x.cantidad)>0))||new Set(parts.map(x=>x.id)).size!==parts.length){
@@ -338,7 +380,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             }
             out.textContent="Calculando…";
             try{
-                const {data,error}=await db.rpc("calcular_cotizacion",{lineas:parts.map(x=>({...x,tipo:"receta",unidad:"lote"})),factor:1,trabajo:0,porciones:1});
+                const {data,error}=await db.rpc("calcular_cotizacion",{lineas:parts.map(x=>({...x,tipo:"receta",unidad:x.unidad||"lote"})),factor:1,trabajo:0,porciones:1});
                 if(rev!==revision)return;
                 if(error||!Number.isFinite(data?.recetas))throw Error();
                 cents+=round(data.recetas*100);
@@ -413,7 +455,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 result=values.existente ? await db.from("ingredientes").update(fields).eq("id",values.existente).select("id").single()
                     : await db.from("ingredientes").insert({...fields,clave:crypto.randomUUID()});
             } else if(form===recipe){
-                const lines=readRows(list),parts=readRows($("partes")),meta=recipeData();
+                const lines=readRows(list),parts=readParts(),meta=recipeData();
                 if(!lines.length&&!parts.length)throw Error("Agregá al menos un ingrediente o una subreceta.");
                 for(const group of [lines,parts])if(new Set(group.map(x=>x.id)).size!==group.length)throw Error("Unificá los componentes repetidos.");
                 if($("por_gramo")?.checked){

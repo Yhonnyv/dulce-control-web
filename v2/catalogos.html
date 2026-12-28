@@ -1,9 +1,9 @@
 <!doctype html><html lang="es" hidden><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recetas | Dulce Control</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"><link rel="stylesheet" href="estilos-base.css">
-<script defer src="../config.js"></script><script defer src="../supabase.js"></script><script defer src="fichas.js?v=gramo1"></script><script defer src="catalogos.js?v=gramo1"></script><script defer src="interfaz.js?v=mod2"></script>
+<script defer src="../config.js"></script><script defer src="../supabase.js"></script><script defer src="fichas.js?v=subg1"></script><script defer src="catalogos.js?v=subg1"></script><script defer src="interfaz.js?v=mod2"></script>
 <script defer src="acceso.js"></script><style>main.contenido{min-width:0}#fichas,#receta{scroll-margin-top:5rem}#receta button,#revisar{border:1px solid #754260;border-radius:8px;background:white;color:#51213e}#receta button:not([type=button]){background:#51213e;color:white}#fichas,#receta{overflow-wrap:anywhere}#origen{overflow-x:auto}#componentes div{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}#componentes select,#componentes input{flex:1 1 150px;min-width:0;max-width:100%}main input,main select,main button{max-width:100%;padding:.45rem;margin:.3rem 0}#estado{position:sticky;bottom:0;background:white;color:#51213e;padding:.65rem}.datos-lote{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
 #receta input,#procedimiento{width:100%;display:block}#receta h3{font-size:18px;margin-top:20px}
-#partes>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#partes select{flex:2 1 190px;min-width:0}#partes input{flex:1 1 110px;min-width:0}
+#partes>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#partes select{flex:2 1 190px;min-width:0}#partes input{flex:1 1 110px;min-width:0}#partes select.sub-unidad{flex:0 0 96px}
 #costo-lote,#resumen-lote:not(:empty){background:var(--soft);color:var(--accent);padding:14px;border-radius:12px;margin:14px 0;white-space:pre-line}
 #procedimiento{min-height:100px;margin-top:6px}summary{cursor:pointer;font-weight:600}
 </style><link rel="stylesheet" href="interfaz.css?v=fecha1"><link rel="stylesheet" href="fichas.css?v=gramo1"></head>
@@ -83,7 +83,7 @@
 </div>
 </div><small>La merma suma un porcentaje al costo del lote. El precio sugerido incluye mano de obra, indirectos y packaging. En presupuestos se cargan por separado.</small>
 <h3>Ingredientes directos</h3><div id="componentes"></div><button type="button" id="agregar">Agregar ingrediente</button>
-<h3>Subrecetas combinadas</h3><small>Usá cantidades en lotes. Por ejemplo, 0,5 equivale a medio lote.</small>
+<h3>Subrecetas combinadas</h3><small>Usá lotes (ej. 0,5 = medio lote) o gramos (g) cuando la subreceta tiene peso total cargado.</small>
 <div id="partes"></div><button type="button" id="agregar-parte">Agregar subreceta</button>
 <div class="peso-editor">
 <label class="peso-check"><input type="checkbox" id="por_gramo"> Dividir costo del lote por peso total (cotizar por gramos, ideal para cremas y rellenos)</label>
