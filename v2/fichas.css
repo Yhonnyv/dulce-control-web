@@ -30,6 +30,16 @@ body.estudio.dark{--pale:#29211f;--tabs:#29211f;--line:#362c29;--text:#f5efea;--
 #rejilla .pie-ficha div button.camera[aria-pressed=true]{color:var(--accent)}
 .foto-editor{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
 .foto-editor-acciones{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.peso-editor{margin:14px 0 8px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
+.peso-check{display:flex!important;align-items:flex-start;gap:8px;font-size:13px!important;font-weight:600!important;margin:0!important;cursor:pointer}
+.peso-check input{margin-top:2px!important;flex-shrink:0}
+.peso-detalle{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.peso-detalle[hidden]{display:none}
+.peso-campos{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.peso-campos label{flex:1 1 200px;margin:0}
+#calcular-peso{padding:8px 12px;font-size:12.5px;font-weight:600;white-space:nowrap}
+#calcular-peso:disabled{opacity:.55;cursor:not-allowed}
+#peso-sugerencia{color:var(--muted);font-size:12px;line-height:1.4}
 #modal-foto{max-width:460px}
 #modal-foto-preview{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin:10px 0;border:1px solid var(--line)}
 .modal-foto-acciones{display:flex;flex-direction:column;gap:8px;margin-top:12px}
@@ -92,7 +102,7 @@ body:has(dialog[open]){overflow:hidden}
 .escalador button,#detalle .reloj button{padding:7px 12px;border:none;background:var(--pale)}
 .escalador button[aria-pressed=true],.escalador button:last-child{background:#8c3b4e;color:white}
 .escalador button:last-child{margin-left:auto}
-.metricas-ficha{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.metricas-ficha{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
 .metricas-ficha>div,.reloj{background:var(--bg);padding:14px;border-radius:12px}
 .linea-ficha{padding:10px 0;border-bottom:1px solid var(--line);color:var(--text)!important}
 .linea-ficha span:first-of-type{margin-right:auto}

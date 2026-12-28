@@ -201,3 +201,7 @@
 
 .cabecera-tarjeta select { max-width: 100%; min-width: 0; }
 .cabecera-tarjeta input[type="search"] { flex: 1 1 12rem; min-width: 0; }
+.unidad-receta { display: block; font-size: .72rem; color: var(--bordo); font-weight: 600; margin-top: 2px; }
+.campo-cantidad { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.campo-cantidad input { width: 6.5rem; min-width: 0; }
+.unidad-tag { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; background: var(--rosado); color: var(--bordo); font-size: .75rem; font-weight: 700; }

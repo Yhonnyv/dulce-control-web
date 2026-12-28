@@ -1,6 +1,8 @@
 document.addEventListener("dulce:sesion", async ({detail: db}) => {
     const $ = selector => document.querySelector(selector);
     const money = value => new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS"}).format(value);
+    const moneyGram = value => new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",minimumFractionDigits:2,maximumFractionDigits:4}).format(value);
+    const pesoReceta = item => item?.tecnica?.por_gramo && Number(item?.tecnica?.peso_total_g) > 0 ? Number(item.tecnica.peso_total_g) : 0;
     const status = $("#estado") || $("#listado");
     function check(result) { if(result.error) throw Error(result.error.message); return result.data; }
     async function catalog(table) {
@@ -102,8 +104,10 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                     const totals=[data.recetas,data.materiales,data.recetas,data.recetas_con_factor,data.materiales,data.total,data.por_porcion];
                     outputs.forEach((out,i)=>{out.textContent=money(totals[i])+(i===6?" por porción":"");});
                     form.querySelectorAll("tbody tr").forEach((row,i)=>{
-                        row.cells[2].textContent=money(data.lineas[i].unitario);
-                        row.cells[3].textContent=money(data.lineas[i].subtotal);
+                        const line=data.lineas[i];
+                        if(!line) return;
+                        row.cells[2].textContent=line.unidad==="g" ? moneyGram(line.unitario)+" / g" : money(line.unitario);
+                        row.cells[3].textContent=money(line.subtotal);
                     });
                     paintFinalPrice();
                     if(!keepError) status.textContent="";
@@ -119,7 +123,11 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 const query=normalize(filter.value);
                 const matches=items.filter(item=>normalize(item.nombre).includes(query));
                 const previous=select.value;
-                select.replaceChildren(...matches.map(item=>new Option(item.nombre,item.id)));
+                select.replaceChildren(...matches.map(item=>{
+                    const peso=type==="receta"?pesoReceta(item):0;
+                    const label=peso>0?item.nombre+" (por g · lote "+peso.toLocaleString("es-AR",{maximumFractionDigits:2})+" g)":item.nombre;
+                    return new Option(label,item.id);
+                }));
                 if(matches.some(item=>item.id===previous)) select.value=previous;
                 if(!matches.length) select.append(new Option(items.length?"Sin resultados":"Catálogo vacío",""));
                 select.disabled=add.disabled=!matches.length;
@@ -132,20 +140,50 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 }
             };
             updateOptions();
-            function addLine(id,nombre,cantidad){
+            function addLine(id,nombre,cantidad,info={}){
                 const body=form.querySelectorAll("tbody")[index];
                 const row=body.insertRow(); row.dataset.id=id; row.dataset.tipo=type;
-                row.insertCell().textContent=nombre;
+                const perGram=type==="receta" && Boolean(info.perGram);
+                const peso=perGram?Number(info.peso)||0:0;
+                const nameCell=row.insertCell();
+                nameCell.textContent=nombre;
+                if(perGram){
+                    const tag=element("small","Por gramo"+(peso>0?" · lote "+peso.toLocaleString("es-AR",{maximumFractionDigits:2})+" g":""));
+                    tag.className="unidad-receta";
+                    nameCell.append(tag);
+                }
                 const qty=document.createElement("input");
                 Object.assign(qty,{type:"number",min:"0.000001",step:"0.000001",required:true,value:cantidad});
-                qty.setAttribute("aria-label","Cantidad de "+row.cells[0].textContent);
-                row.insertCell().append(qty);
+                qty.setAttribute("aria-label","Cantidad"+(perGram?" en gramos":"")+" de "+nombre);
+                const qtyCell=row.insertCell();
+                if(perGram){
+                    const wrap=document.createElement("div");
+                    wrap.className="campo-cantidad";
+                    const unit=element("span","g");
+                    unit.className="unidad-tag";
+                    wrap.append(qty,unit);
+                    qtyCell.append(wrap);
+                }else{
+                    qtyCell.append(qty);
+                }
                 row.insertCell().className="importe"; row.insertCell().className="importe";
                 const remove=element("button","Quitar"); remove.type="button";
                 remove.onclick=()=>{row.remove();changed();}; row.insertCell().append(remove); schedule();
             }
-            add.onclick=()=>{dirty=true;addLine(select.value,select.selectedOptions[0].textContent,1);};
-            for(const l of draft?.propuesta.lineas||template?.lineas||[]) if(l.tipo===type) addLine(l.id,l.nombre,l.cantidad);
+            add.onclick=()=>{
+                dirty=true;
+                const selected=items.find(item=>item.id===select.value);
+                const peso=type==="receta"?pesoReceta(selected):0;
+                const nombre=selected?.nombre || select.selectedOptions?.[0]?.textContent || "";
+                const defaultQty=peso>0?Math.min(100,peso):1;
+                addLine(select.value,nombre,defaultQty,{perGram:peso>0,peso});
+            };
+            for(const l of draft?.propuesta.lineas||template?.lineas||[]) if(l.tipo===type){
+                const item=items.find(x=>x.id===l.id);
+                const perGram=draft ? l.unidad==="g" : (type==="receta" && pesoReceta(item)>0);
+                const peso=Number(l.peso_lote_g)||pesoReceta(item);
+                addLine(l.id,l.nombre,l.cantidad,{perGram,peso});
+            }
         }
         form.oninput=({target})=>{
             if(target.type==="search" || target.id?.startsWith("sel-")) return;

@@ -32,7 +32,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
    const [presupuestos,etapasMap,recetas,recetaIngredientes,ingredientes,materiales,cfgRes,stockRes]=await Promise.all([
     leer(db),
     estados(db).catch(()=>new Map()),
-    paginar('recetas','id,nombre,subrecetas,merma',q=>q.eq('archivado',false)),
+    paginar('recetas','id,nombre,subrecetas,merma,tecnica',q=>q.eq('archivado',false)),
     paginar('receta_ingredientes','id,receta_id,ingrediente_id,cantidad_base,activo',q=>q.eq('activo',true)),
     paginar('ingredientes','id,nombre,unidad_base,cantidad_presentacion,precio_presentacion',q=>q.eq('archivado',false)),
     paginar('materiales','id,nombre,unidad,precio_unitario',q=>q.eq('archivado',false)),

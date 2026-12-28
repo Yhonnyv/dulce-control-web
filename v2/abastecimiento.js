@@ -63,11 +63,17 @@ export function construirListaCompras({
    const cant=Number(l.cantidad);
    if(!(cant>0))continue;
    if(l.tipo==='receta'){
-    if(!recetasMap.has(l.id)){
+    const receta=recetasMap.get(l.id);
+    if(!receta){
      advertencias.push('Receta sin ficha activa en '+etiqueta+': '+(l.nombre||l.id));
      continue;
     }
-    const expanded=expandirReceta(l.id,cant,recetasMap,lineasMap);
+    let factorLotes=cant;
+    if(l.unidad==='g'){
+     const pesoLote=Number(l.peso_lote_g)||Number(receta.tecnica?.peso_total_g)||0;
+     if(pesoLote>0)factorLotes=cant/pesoLote;
+    }
+    const expanded=expandirReceta(l.id,factorLotes,recetasMap,lineasMap);
     for(const [ingId,qty] of expanded){
      reqIng.set(ingId,(reqIng.get(ingId)||0)+qty);
      const set=pedidosPorIng.get(ingId)||new Set();

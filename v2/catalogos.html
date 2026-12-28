@@ -1,12 +1,12 @@
 <!doctype html><html lang="es" hidden><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recetas | Dulce Control</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"><link rel="stylesheet" href="estilos-base.css">
-<script defer src="../config.js"></script><script defer src="../supabase.js"></script><script defer src="fichas.js?v=precio1"></script><script defer src="catalogos.js?v=precio1"></script><script defer src="interfaz.js?v=mod2"></script>
+<script defer src="../config.js"></script><script defer src="../supabase.js"></script><script defer src="fichas.js?v=gramo1"></script><script defer src="catalogos.js?v=gramo1"></script><script defer src="interfaz.js?v=mod2"></script>
 <script defer src="acceso.js"></script><style>main.contenido{min-width:0}#fichas,#receta{scroll-margin-top:5rem}#receta button,#revisar{border:1px solid #754260;border-radius:8px;background:white;color:#51213e}#receta button:not([type=button]){background:#51213e;color:white}#fichas,#receta{overflow-wrap:anywhere}#origen{overflow-x:auto}#componentes div{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}#componentes select,#componentes input{flex:1 1 150px;min-width:0;max-width:100%}main input,main select,main button{max-width:100%;padding:.45rem;margin:.3rem 0}#estado{position:sticky;bottom:0;background:white;color:#51213e;padding:.65rem}.datos-lote{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
 #receta input,#procedimiento{width:100%;display:block}#receta h3{font-size:18px;margin-top:20px}
 #partes>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#partes select{flex:2 1 190px;min-width:0}#partes input{flex:1 1 110px;min-width:0}
 #costo-lote,#resumen-lote:not(:empty){background:var(--soft);color:var(--accent);padding:14px;border-radius:12px;margin:14px 0;white-space:pre-line}
 #procedimiento{min-height:100px;margin-top:6px}summary{cursor:pointer;font-weight:600}
-</style><link rel="stylesheet" href="interfaz.css?v=fecha1"><link rel="stylesheet" href="fichas.css?v=precio1"></head>
+</style><link rel="stylesheet" href="interfaz.css?v=fecha1"><link rel="stylesheet" href="fichas.css?v=gramo1"></head>
 <body class="dc estudio">
     <header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
     <div class="d-flex">
@@ -85,6 +85,16 @@
 <h3>Ingredientes directos</h3><div id="componentes"></div><button type="button" id="agregar">Agregar ingrediente</button>
 <h3>Subrecetas combinadas</h3><small>Usá cantidades en lotes. Por ejemplo, 0,5 equivale a medio lote.</small>
 <div id="partes"></div><button type="button" id="agregar-parte">Agregar subreceta</button>
+<div class="peso-editor">
+<label class="peso-check"><input type="checkbox" id="por_gramo"> Dividir costo del lote por peso total (cotizar por gramos, ideal para cremas y rellenos)</label>
+<div id="bloque-peso" class="peso-detalle" hidden>
+<div class="peso-campos">
+<label>Peso total de la preparación (g) *<input id="peso_total_g" type="number" min="0.01" max="1000000" step="0.01" placeholder="Ej. 500"></label>
+<button type="button" id="calcular-peso">Usar suma de ingredientes</button>
+</div>
+<small id="peso-sugerencia">Cargá los ingredientes o escribí el peso final real en gramos.</small>
+</div>
+</div>
 <label>Procedimiento<textarea id="procedimiento" rows="4" maxlength="20000" placeholder="Escribí los pasos de preparación"></textarea></label>
 <p id="costo-lote" role="status"></p><div class="fin-ficha"><button type="button" hidden id="cancelar-ficha">Cancelar</button><button>Guardar ficha técnica</button></div>
 <button type="button" id="eliminar-editor" hidden>Eliminar receta</button></form>

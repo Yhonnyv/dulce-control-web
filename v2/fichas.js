@@ -2,6 +2,12 @@
  const categories=['Tortas Clásicas','Tortas de Evento','Tartas y Pies','Boxes y Mesa Dulce','Pastelería Seca','Subrecetas y Bases','Rellenos y Coberturas'];
  const BUCKET='recetas-fotos';
  const fmt=n=>n==null?'—':(n/100).toLocaleString('es-AR',{style:'currency',currency:'ARS',minimumFractionDigits:0,maximumFractionDigits:2});
+ const fmtGram=n=>n==null||!Number.isFinite(n)?'—':(n/100).toLocaleString('es-AR',{style:'currency',currency:'ARS',minimumFractionDigits:2,maximumFractionDigits:4});
+ function costPerGram(raw,t={}){
+  if(raw==null||!t?.por_gramo)return null;
+  const peso=Number(t.peso_total_g);
+  return Number.isFinite(peso)&&peso>0?raw/peso:null;
+ }
  const paths={
   heart:'M12 21 3 12C-3 5 6-1 12 6c6-7 15-1 9 6Z',
   copy:'M9 9h12v12H9ZM5 15H3V3h12v2',
@@ -126,6 +132,10 @@
   function meta(){
    const t={esBase:$('esBase').checked};
    for(const k of keys)t[k]=$(k).type==='number'?Number($(k).value)||0:$(k).value;
+   const porGramo=Boolean($('por_gramo').checked);
+   const pesoVal=Number($('peso_total_g').value);
+   t.por_gramo=porGramo;
+   if(Number.isFinite(pesoVal)&&pesoVal>0)t.peso_total_g=Math.round(pesoVal*100)/100;
    if(editorPhotoPath){t.foto_path=editorPhotoPath;t.foto_activa=Boolean($('foto-activa').checked)}
    else{t.foto_activa=false}
    return t;
@@ -136,6 +146,11 @@
    for(const k of keys)$(k).value=t[k]??$(k).defaultValue??'';
    $('forma').value=t.forma||'Redondo';
    $('esBase').checked=!!t.esBase;
+   const porGramo=Boolean(t.por_gramo&&Number(t.peso_total_g)>0);
+   $('por_gramo').checked=porGramo;
+   $('peso_total_g').value=Number(t.peso_total_g)>0?t.peso_total_g:'';
+   $('bloque-peso').hidden=!porGramo;
+   $('peso_total_g').required=porGramo;
    editorPhotoPath=typeof t.foto_path==='string'?t.foto_path:'';
    $('foto-activa').checked=Boolean(editorPhotoPath&&t.foto_activa);
    $('foto-archivo').value='';
@@ -293,7 +308,8 @@
      if(cached)img.src=cached;
     }
     const body=add(card,'div','','cuerpo'),top=add(body,'div','','entre'),left=add(top,'div');
-    add(left,'small',(r.categoria||'Sin categoría')+' · '+(r.archivado?'Por revisar':t.esBase?'Subreceta':r.porciones_lote?r.porciones_lote+' porciones':'1 lote'));
+    const pesoTag=t.por_gramo&&Number(t.peso_total_g)>0?' · '+Number(t.peso_total_g).toLocaleString('es-AR',{maximumFractionDigits:2})+' g (por g)':'';
+    add(left,'small',(r.categoria||'Sin categoría')+' · '+(r.archivado?'Por revisar':t.esBase?'Subreceta':r.porciones_lote?r.porciones_lote+' porciones':'1 lote')+pesoTag);
     button(left,r.nombre,open).className='nombre-ficha';
     const fav=button(top,'Marcar favorita',async()=>{
      fav.disabled=true;
@@ -310,7 +326,13 @@
      warn.title='Sin precio: '+base.missingPrices.join(', ');
     }
     const prices=add(body,'div','','entre precios'),a=add(prices,'div'),b=add(prices,'div');
-    add(a,'small','Costo total');add(a,'strong',fmt(v.total));add(a,'small',(v.total!=null&&r.porciones_lote?fmt(Math.round(v.total/r.porciones_lote)):'—')+' / porc.');
+    const cpg=costPerGram(base?.raw,t);
+    add(a,'small','Costo total');add(a,'strong',fmt(v.total));
+    if(cpg!=null){
+     add(a,'small',fmtGram(cpg)+' / g (lote '+Number(t.peso_total_g).toLocaleString('es-AR',{maximumFractionDigits:2})+' g)');
+    }else{
+     add(a,'small',(v.total!=null&&r.porciones_lote?fmt(Math.round(v.total/r.porciones_lote)):'—')+' / porc.');
+    }
     add(b,'small','Sugerido ('+(t.margen??30)+'%)');add(b,'strong',fmt(v.suggested));
     const foot=add(body,'div','','entre pie-ficha');
     button(foot,r.archivado?'Completar ficha':'Ver ficha y escalar',open);
@@ -335,7 +357,8 @@
    detail.replaceChildren();clearInterval(timer);
    const title=add(detail,'div','','entre');add(title,'h2',r.nombre).id='titulo-ficha';
    button(title,'×',()=>detail.close()).setAttribute('aria-label','Cerrar');
-   add(detail,'p',[r.categoria,t.molde?'Molde '+t.forma+' '+t.molde+' cm':'',r.porciones_lote?r.porciones_lote+' porciones':'1 lote'].filter(Boolean).join(' · '));
+   const pesoInfo=t.por_gramo&&Number(t.peso_total_g)>0?'Cotiza por gramo ('+Number(t.peso_total_g).toLocaleString('es-AR',{maximumFractionDigits:2})+' g)':'';
+   add(detail,'p',[r.categoria,t.molde?'Molde '+t.forma+' '+t.molde+' cm':'',r.porciones_lote?r.porciones_lote+' porciones':'1 lote',pesoInfo].filter(Boolean).join(' · '));
    const tools=add(detail,'div','','escalador');add(tools,'span','Escalar por:');
    let mold=!r.porciones_lote&&!!t.molde,kitchen=false;
    const portions=button(tools,'Porciones',()=>switchMode(false)),diam=button(tools,'Molde (cm)',()=>switchMode(true));
@@ -375,7 +398,15 @@
     if(factor===.25)add(panel,'small',' Escala mínima: ¼ de lote.');
     if(!kitchen){
      const stats=add(panel,'div','','metricas-ficha');
-     for(const [label,value] of [['Costo escalado',fmt(v.total)],['Por porción ('+(count||'—')+' porc.)',count?fmt(Math.round(v.total/count)):'—'],['Precio sugerido ('+(t.margen??30)+'%)',fmt(v.suggested)],['Tiempo total',((r.minutos||0)+(t.horno||0))+' min']]){
+     const cpg=costPerGram(base.raw,t);
+     const cards=[
+      ['Costo escalado',fmt(v.total)],
+      count||cpg==null?['Por porción ('+(count||'—')+' porc.)',count?fmt(Math.round(v.total/count)):'—']:['Costo por gramo ('+Number(t.peso_total_g).toLocaleString('es-AR',{maximumFractionDigits:2})+' g)',fmtGram(cpg)+' / g'],
+      ['Precio sugerido ('+(t.margen??30)+'%)',fmt(v.suggested)],
+      ['Tiempo total',((r.minutos||0)+(t.horno||0))+' min']
+     ];
+     if(count&&cpg!=null)cards.push(['Costo por gramo ('+Number(t.peso_total_g).toLocaleString('es-AR',{maximumFractionDigits:2})+' g)',fmtGram(cpg)+' / g']);
+     for(const [label,value] of cards){
       const box=add(stats,'div');add(box,'small',label);add(box,'strong',value);
      }
     }
@@ -401,8 +432,8 @@
    switchMode(mold);
    button(detail,'Editar ficha',()=>{detail.close();action(r,'editar')});detail.showModal();detail.scrollTop=0;
   }
-  return {load,draw,meta,openEditor,close:()=>editor.close(),categories,price,fmt};
+  return {load,draw,meta,openEditor,close:()=>editor.close(),categories,price,fmt,fmtGram,costPerGram};
  }
- return {start,price,scale,amounts,hasPhoto};
+ return {start,price,scale,amounts,hasPhoto,costPerGram,fmtGram};
 })();
 if(typeof module!=='undefined')module.exports=RecetarioStudio;
