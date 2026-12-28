@@ -4,10 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Catálogo Digital · Dulce Control 2.0</title>
 <link rel="stylesheet" href="gestion.css">
-<link rel="stylesheet" href="catalogo.css?v=cat2">
+<link rel="stylesheet" href="catalogo.css?v=cat3">
 <script defer src="../config.js"></script>
 <script defer src="../supabase.js"></script>
-<script defer src="catalogo.js?v=cat2"></script>
+<script defer src="catalogo.js?v=cat3"></script>
 <script defer src="interfaz.js?v=cat1"></script>
 <script defer src="acceso.js"></script>
 <link rel="stylesheet" href="interfaz.css"></head>
@@ -77,12 +77,12 @@
 <dialog id="modal-prod" class="cat-modal" aria-labelledby="modal-prod-titulo">
 <h2 id="modal-prod-titulo">Nuevo producto</h2>
 <form id="form-prod">
-<label>Vincular a receta interna (opcional · solo visible para vos)
-<select id="p-receta"><option value="">Sin receta vinculada</option></select>
+<label>Vincular a plantilla de presupuesto (opcional · solo visible para vos)
+<select id="p-plantilla"><option value="">Sin plantilla vinculada</option></select>
 </label>
-<div id="p-receta-info" class="cat-receta-info" hidden>
-<span id="p-receta-costo"></span>
-<button type="button" id="p-usar-sugerido" hidden>Usar precio sugerido</button>
+<div id="p-plantilla-info" class="cat-receta-info" hidden>
+<span id="p-plantilla-costo"></span>
+<button type="button" id="p-usar-sugerido" hidden>Usar precio de plantilla</button>
 </div>
 <div class="campos">
 <label>Nombre comercial *<input id="p-nombre" maxlength="120" required placeholder="Ej. Torta Rogel artesanal"></label>

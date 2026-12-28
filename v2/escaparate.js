@@ -49,6 +49,20 @@ export function calcularSugeridoReceta(costoLotePesos,t={}){
  return {costoTotal:total/100,sugerido:Math.round(suggested/100),margen};
 }
 
+export function parametrosPlantilla(comp){
+ if(!comp||!Array.isArray(comp.lineas)||!comp.lineas.length)return null;
+ const lineas=comp.lineas
+  .filter(l=>l&&l.id&&(l.tipo==='receta'||l.tipo==='material')&&Number(l.cantidad)>0)
+  .map(l=>({tipo:l.tipo,id:l.id,cantidad:Number(l.cantidad)}));
+ if(!lineas.length)return null;
+ return {
+  lineas,
+  factor:Math.max(1,Number(comp.factor)||1),
+  trabajo:Math.max(0,Number(comp.trabajo)||0),
+  porciones:Math.max(1,Math.round(Number(comp.porciones)||1))
+ };
+}
+
 export function mensajeConsultaProducto({negocio,producto,cliente,fecha,porciones,notas}){
  const lines=[
   'Hola'+(negocio?' '+negocio:'')+'! Te consulto desde tu Catálogo Digital:',

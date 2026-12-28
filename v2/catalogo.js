@@ -1,5 +1,5 @@
 document.addEventListener('dulce:sesion',async({detail:db})=>{
- const [{qrComoSvg,dibujarQrCanvas},{CATEGORIAS_CATALOGO,limpiarSlug,validarSlug,limpiarWhatsapp,urlVidrieraPublica,urlFotoPublica,pesosCatalogo,calcularSugeridoReceta}]=await Promise.all([
+ const [{qrComoSvg,dibujarQrCanvas},{CATEGORIAS_CATALOGO,limpiarSlug,validarSlug,limpiarWhatsapp,urlVidrieraPublica,urlFotoPublica,pesosCatalogo,parametrosPlantilla}]=await Promise.all([
   import('./qr.js'),import('./escaparate.js')
  ]);
 
@@ -8,7 +8,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
  const msg=$('mensaje');
  const projectUrl=window.DULCE_CONFIG?.projectUrl||'';
  const safe=q=>Promise.resolve(q).catch(()=>({data:null,error:null}));
- let config=null,productos=[],recetas=[],catFiltro='Todas',editId=null,editFotoPath='',sugeridoActual=null,calcRev=0,busy=false,uidCache=null;
+ let config=null,productos=[],plantillas=[],catFiltro='Todas',editId=null,editFotoPath='',sugeridoActual=null,calcRev=0,busy=false,uidCache=null;
 
  $('cat-sugeridas').replaceChildren(...CATEGORIAS_CATALOGO.map(c=>new Option(c,c)));
 
@@ -73,33 +73,41 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   info.textContent=active.checked?'Imagen visible en el catálogo público.':'Imagen desactivada (no aparece ningún recuadro).';
  }
 
- async function actualizarInfoReceta(autocompletar=false){
+ async function actualizarInfoPlantilla(autocompletar=false){
   const rev=++calcRev;
-  const recId=$('p-receta').value;
+  const plId=$('p-plantilla').value;
   sugeridoActual=null;
   $('p-usar-sugerido').hidden=true;
-  if(!recId){$('p-receta-info').hidden=true;return}
-  const r=recetas.find(x=>x.id===recId);
-  if(!r){$('p-receta-info').hidden=true;return}
+  if(!plId){$('p-plantilla-info').hidden=true;return}
+  const pl=plantillas.find(x=>x.id===plId);
+  if(!pl){$('p-plantilla-info').hidden=true;return}
+  const comp=pl.composicion||{};
   if(autocompletar){
-   if(!$('p-nombre').value.trim())$('p-nombre').value=r.nombre;
-   if(r.categoria&&(!$('p-categoria').value.trim()||$('p-categoria').value==='Tortas Clásicas'))$('p-categoria').value=r.categoria;
-   if(r.porciones_lote&&!$('p-porciones').value.trim())$('p-porciones').value=r.porciones_lote+' porciones';
+   if(!$('p-nombre').value.trim())$('p-nombre').value=pl.nombre;
+   if(!$('p-porciones').value.trim()){
+    const rinde=[comp.porciones?comp.porciones+' porciones':'',comp.tamano||''].filter(Boolean).join(' · ');
+    if(rinde)$('p-porciones').value=rinde;
+   }
+   if(comp.decoracion&&!$('p-desc').value.trim())$('p-desc').value=comp.decoracion;
   }
-  $('p-receta-info').hidden=false;
-  $('p-receta-costo').textContent='Calculando costo interno de «'+r.nombre+'»…';
-  const {data,error}=await safe(db.rpc('costo_lote_dc',{ficha:recId}));
-  if(rev!==calcRev)return;
-  if(error||data==null){
-   $('p-receta-costo').textContent='Receta vinculada: '+r.nombre+' (costo no disponible; revisá sus ingredientes).';
+  const params=parametrosPlantilla(comp);
+  $('p-plantilla-info').hidden=false;
+  if(!params){
+   $('p-plantilla-costo').textContent='Plantilla vinculada: '+pl.nombre;
    return;
   }
-  const calc=calcularSugeridoReceta(Number(data),r.tecnica||{});
-  if(!calc){$('p-receta-costo').textContent='Receta vinculada: '+r.nombre;return}
-  sugeridoActual=calc.sugerido;
-  $('p-receta-costo').textContent='Costo interno: '+pesosCatalogo(calc.costoTotal)+' · Sugerido ('+calc.margen+'%): '+pesosCatalogo(calc.sugerido);
+  $('p-plantilla-costo').textContent='Calculando precio actual de «'+pl.nombre+'»…';
+  const {data,error}=await safe(db.rpc('calcular_cotizacion',params));
+  if(rev!==calcRev)return;
+  if(error||data?.total==null){
+   $('p-plantilla-costo').textContent='Plantilla vinculada: '+pl.nombre+' (no se pudo calcular el precio actual; revisá sus recetas o materiales).';
+   return;
+  }
+  const costoBase=(Number(data.recetas)||0)+(Number(data.materiales)||0)+(Number(data.trabajo)||0);
+  sugeridoActual=Math.round(Number(data.total));
+  $('p-plantilla-costo').textContent='Costo base: '+pesosCatalogo(costoBase)+' · Precio plantilla: '+pesosCatalogo(data.total);
   $('p-usar-sugerido').hidden=false;
-  if(autocompletar&&Number($('p-precio').value)===0)$('p-precio').value=calc.sugerido;
+  if(autocompletar&&Number($('p-precio').value)===0)$('p-precio').value=sugeridoActual;
  }
 
  function renderProductos(){
@@ -114,7 +122,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   const grid=$('grid');
   grid.replaceChildren();
   $('vacio').hidden=visibles.length>0;
-  const mapaRecetas=new Map(recetas.map(r=>[r.id,r.nombre]));
+  const mapaPlantillas=new Map(plantillas.map(pl=>[pl.id,pl.nombre]));
   for(const p of visibles){
    const card=document.createElement('article');
    card.className='cat-card'+(p.visible?'':' oculto');
@@ -136,9 +144,12 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
    const meta=document.createElement('div');meta.className='cat-card-meta';
    meta.textContent=[p.categoria,p.porciones,p.anticipacion_horas+' h anticipación'].filter(Boolean).join(' · ');
    body.append(top,meta);
-   if(p.receta_id&&mapaRecetas.has(p.receta_id)){
+   if(p.plantilla_id&&mapaPlantillas.has(p.plantilla_id)){
     const rec=document.createElement('div');rec.className='cat-card-receta';
-    rec.textContent='Receta interna: '+mapaRecetas.get(p.receta_id);
+    const txt=document.createElement('span');txt.textContent='Plantilla: '+mapaPlantillas.get(p.plantilla_id);
+    const go=document.createElement('a');go.href='nuevo-presupuesto.html?plantilla='+encodeURIComponent(p.plantilla_id);
+    go.textContent='Presupuestar →';
+    rec.append(txt,go);
     body.append(rec);
    }
    if(p.descripcion){
@@ -170,11 +181,11 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   editId=p?.id||null;
   editFotoPath=p?.foto_path||'';
   $('modal-prod-titulo').textContent=p?'Editar '+p.nombre:'Nuevo producto del catálogo';
-  $('p-receta').replaceChildren(
-   new Option('Sin receta vinculada',''),
-   ...recetas.map(r=>new Option(r.nombre+(r.categoria?' · '+r.categoria:''),r.id))
+  $('p-plantilla').replaceChildren(
+   new Option(plantillas.length?'Sin plantilla vinculada':'Sin plantillas guardadas aún',''),
+   ...plantillas.map(pl=>new Option(pl.nombre,pl.id))
   );
-  $('p-receta').value=p?.receta_id&&recetas.some(r=>r.id===p.receta_id)?p.receta_id:'';
+  $('p-plantilla').value=p?.plantilla_id&&plantillas.some(pl=>pl.id===p.plantilla_id)?p.plantilla_id:'';
   $('p-nombre').value=p?.nombre||'';
   $('p-categoria').value=p?.categoria||'Tortas Clásicas';
   $('p-precio').value=p?.precio??0;
@@ -188,24 +199,24 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   $('p-foto-archivo').value='';
   $('error-prod').textContent='';
   pintarFotoEditor();
-  actualizarInfoReceta(false);
+  actualizarInfoPlantilla(false);
   $('modal-prod').showModal();
  }
 
  async function cargar(){
   busy=true;msg.textContent='Cargando catálogo digital…';
   try{
-   const [cfgRes,prodRes,recRes,planRes]=await Promise.all([
+   const [cfgRes,prodRes,plRes,planRes]=await Promise.all([
     db.from('catalogo_config_dc').select('*').maybeSingle(),
     db.from('catalogo_productos_dc').select('*').order('destacado',{ascending:false}).order('orden',{ascending:true}).order('creado',{ascending:false}),
-    safe(db.from('recetas').select('id,nombre,categoria,porciones_lote,tecnica,archivado').eq('archivado',false).order('nombre')),
+    safe(db.from('plantillas').select('id,nombre,composicion').order('nombre')),
     safe(db.rpc('dc_mi_plan'))
    ]);
    const err=cfgRes.error||prodRes.error;
    if(err)throw err;
    config=cfgRes.data;
    productos=prodRes.data||[];
-   recetas=(recRes?.data||[]).filter(r=>!r.tecnica?.esBase);
+   plantillas=plRes?.data||[];
    const sugerido=planRes?.data?.nombre||'Mi taller';
    $('cfg-nombre').value=config?.nombre_negocio||sugerido;
    $('cfg-slug').value=config?.slug||limpiarSlug(sugerido)||'mi-pasteleria';
@@ -237,7 +248,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
  }
 
  async function eliminarProducto(p){
-  if(busy||!confirm('¿Eliminar «'+p.nombre+'» del catálogo digital? Tus recetas internas no se modifican.'))return;
+  if(busy||!confirm('¿Eliminar «'+p.nombre+'» del catálogo digital? Tus plantillas y presupuestos no se modifican.'))return;
   busy=true;
   try{
    const {error}=await db.from('catalogo_productos_dc').delete().eq('id',p.id);
@@ -254,7 +265,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
  $('cfg-precios').onchange=renderProductos;
  $('nuevo-producto').onclick=$('nuevo-vacio').onclick=()=>abrirEditor();
  $('cancelar-prod').onclick=()=>$('modal-prod').close();
- $('p-receta').onchange=()=>actualizarInfoReceta(true);
+ $('p-plantilla').onchange=()=>actualizarInfoPlantilla(true);
  $('p-usar-sugerido').onclick=()=>{if(sugeridoActual!=null)$('p-precio').value=sugeridoActual};
  $('p-foto-activa').onchange=pintarFotoEditor;
  $('p-foto-subir').onclick=()=>$('p-foto-archivo').click();
@@ -326,7 +337,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   busy=true;$('guardar-prod').disabled=true;$('error-prod').textContent='Guardando…';
   try{
    const payload={
-    receta_id:$('p-receta').value||null,
+    plantilla_id:$('p-plantilla').value||null,
     nombre,
     categoria:$('p-categoria').value.trim()||'Tortas Clásicas',
     descripcion:$('p-desc').value.trim(),
