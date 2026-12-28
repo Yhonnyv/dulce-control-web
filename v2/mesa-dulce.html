@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es" hidden>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Armá tu Mesa Dulce · Dulce Control 2.0</title>
+<link rel="stylesheet" href="gestion.css">
+<link rel="stylesheet" href="mesa-dulce.css?v=md1">
+<script defer src="../config.js"></script>
+<script defer src="../supabase.js"></script>
+<script defer src="mesa-dulce.js?v=md1"></script>
+<script defer src="interfaz.js?v=mod2"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css?v=fecha1">
+</head>
+<body class="dc">
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+<main class="contenido md-wrap">
+ <div class="md-head">
+  <div>
+   <h1>Simulador «Armá tu Mesa Dulce»</h1>
+   <p class="md-sub">Ingresá invitados y el presupuesto tope de tu cliente para armar combinaciones rentables de torta principal y bocados en segundos.</p>
+  </div>
+ </div>
+
+ <section class="md-card" aria-label="Parámetros del evento">
+  <div class="md-form-grid">
+   <div class="md-field">
+    <label for="md-invitados">Cantidad de invitados</label>
+    <input id="md-invitados" type="number" min="5" max="500" value="30">
+    <div class="md-chips">
+     <button type="button" class="md-chip" data-inv="15">15</button>
+     <button type="button" class="md-chip" data-inv="30">30</button>
+     <button type="button" class="md-chip" data-inv="50">50</button>
+     <button type="button" class="md-chip" data-inv="80">80</button>
+     <button type="button" class="md-chip" data-inv="100">100</button>
+    </div>
+   </div>
+
+   <div class="md-field">
+    <label for="md-tope">Presupuesto tope del cliente (ARS)</label>
+    <input id="md-tope" type="number" min="10000" step="5000" value="180000">
+    <div class="md-chips">
+     <button type="button" class="md-chip" data-tope="100000">$100k</button>
+     <button type="button" class="md-chip" data-tope="180000">$180k</button>
+     <button type="button" class="md-chip" data-tope="280000">$280k</button>
+     <button type="button" class="md-chip" data-tope="450000">$450k</button>
+    </div>
+   </div>
+
+   <div class="md-field">
+    <label for="md-estilo">Estilo de mesa</label>
+    <select id="md-estilo">
+     <option value="clasica">Clásica (2-3 bocados/persona)</option>
+     <option value="completa" selected>Completa (3-4 bocados/persona)</option>
+     <option value="abundante">Premium / Abundante (5 bocados/persona)</option>
+    </select>
+   </div>
+
+   <div class="md-field">
+    <label for="md-margen">Margen mínimo objetivo (%)</label>
+    <input id="md-margen" type="number" min="10" max="85" value="45">
+   </div>
+  </div>
+
+  <div class="md-torta-row">
+   <label><input type="checkbox" id="md-torta" checked> Incluir torta principal sugerida</label>
+   <label id="md-wrap-pkg">Precio por kg torta ($) <input id="md-precio-kg" type="number" min="1000" step="500" value="26000"></label>
+   <label id="md-wrap-ckg">Costo por kg torta ($) <input id="md-costo-kg" type="number" min="500" step="500" value="10500"></label>
+  </div>
+ </section>
+
+ <div id="md-alerta" class="md-alert" hidden></div>
+ <p id="md-estado" class="md-status" role="status"></p>
+
+ <section id="md-props" class="md-props" aria-label="Propuestas rentables"></section>
+
+ <!-- PERSONALIZADOR EN VIVO -->
+ <section id="md-custom" class="md-card" hidden aria-label="Personalizar combinación">
+  <div class="md-head" style="margin-bottom:8px">
+   <div>
+    <h2 id="md-custom-titulo">Personalizar combinación</h2>
+    <p class="md-sub" id="md-custom-resumen"></p>
+   </div>
+   <button type="button" class="md-btn chico" id="md-custom-cerrar">Cerrar</button>
+  </div>
+  <div class="md-bar-wrap"><div id="md-bar" class="md-bar" style="width:0%"></div></div>
+  <div class="md-scroll">
+   <table class="md-cust-table">
+    <thead><tr><th>Producto</th><th>Unidades / pack</th><th>Precio</th><th>Cantidad</th><th>Subtotal</th></tr></thead>
+    <tbody id="md-custom-tbody"></tbody>
+   </table>
+  </div>
+  <div class="md-priv" style="margin-top:12px">
+   <div class="md-priv-title">Rentabilidad estimada (solo visible para tu taller)</div>
+   <div class="md-priv-grid">
+    <div>Costo taller<strong id="md-c-costo">$0</strong></div>
+    <div class="gan">Ganancia neta<strong id="md-c-ganancia">$0</strong></div>
+    <div>Margen<strong id="md-c-margen">0%</strong></div>
+   </div>
+  </div>
+  <div class="md-actions" style="margin-top:14px">
+   <button type="button" class="md-btn primario" id="md-c-wa">📲 Copiar propuesta para WhatsApp</button>
+   <button type="button" class="md-btn" id="md-c-pres">📄 Pasar a Nuevo presupuesto →</button>
+  </div>
+ </section>
+
+ <!-- CATÁLOGO EDITABLE DE BOCADOS -->
+ <section class="md-card">
+  <details id="md-det-cat">
+   <summary style="cursor:pointer;font-weight:700;font-size:15px">⚙️ Ajustar tus bocados, precios y costos (se guardan para próximas simulaciones)</summary>
+   <p class="md-sub" style="margin:8px 0 12px">También se importan automáticamente tus productos activos del Catálogo Digital si tienen precio cargado.</p>
+   <div class="md-scroll">
+    <table class="md-cat-table">
+     <thead><tr><th>Bocado</th><th>Unid. / pack</th><th>Precio venta ($)</th><th>Costo taller ($)</th><th>Margen</th><th></th></tr></thead>
+     <tbody id="md-cat-tbody"></tbody>
+    </table>
+   </div>
+   <div class="md-actions" style="margin-top:12px">
+    <button type="button" class="md-btn chico" id="md-cat-add">+ Agregar bocado</button>
+    <button type="button" class="md-btn chico" id="md-cat-reset">Restablecer sugeridos</button>
+   </div>
+  </details>
+ </section>
+</main>
+</body>
+</html>

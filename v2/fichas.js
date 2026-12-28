@@ -308,6 +308,8 @@
     button(foot,r.archivado?'Completar ficha':'Ver ficha y escalar',open);
     const ops=add(foot,'div');
     if(!r.archivado){
+     const cook=button(ops,'Modo Cocina Manos Libres',()=>location.assign('modo-cocina.html?id='+encodeURIComponent(r.id)));
+     cook.textContent='🍳';cook.title='Abrir en Modo Cocina Manos Libres';
      const cam=button(ops,hasPhoto(t)?'Cambiar o desactivar imagen':'Agregar imagen',()=>openPhotoModal(r),'camera');
      if(hasPhoto(t))cam.setAttribute('aria-pressed','true');
      button(ops,'Duplicar',()=>action(r,'duplicar'),'copy');
@@ -332,8 +334,7 @@
    const amount=add(tools,'input');amount.type='number';amount.setAttribute('aria-label','Medida deseada');amount.oninput=paint;
    portions.disabled=!r.porciones_lote;diam.disabled=!t.molde;
    const hands=button(tools,'Modo Cocina Manos Libres',()=>{
-    kitchen=!kitchen;clock.hidden=!kitchen;detail.classList.toggle('cocina',kitchen);
-    hands.textContent=kitchen?'Salir de Modo Cocina':'Modo Cocina Manos Libres';paint();
+    location.assign('modo-cocina.html?id='+encodeURIComponent(r.id));
    });
    detail.classList.remove('cocina');
    const clock=add(detail,'div','','reloj');clock.hidden=true;

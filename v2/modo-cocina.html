@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es" hidden>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modo Cocina Manos Libres · Dulce Control 2.0</title>
+<link rel="stylesheet" href="gestion.css">
+<link rel="stylesheet" href="modo-cocina.css?v=mc1">
+<script defer src="../config.js"></script>
+<script defer src="../supabase.js"></script>
+<script defer src="modo-cocina.js?v=mc1"></script>
+<script defer src="interfaz.js?v=mod2"></script>
+<script defer src="acceso.js"></script>
+<link rel="stylesheet" href="interfaz.css?v=fecha1">
+</head>
+<body class="dc">
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+<main class="contenido mc-wrap" id="mc-root">
+ <div class="mc-top">
+  <div>
+   <h1 id="mc-titulo">Modo Cocina Manos Libres</h1>
+   <p class="mc-sub" id="mc-meta">Tipografía grande, checklist táctil de ingredientes, escalado al vuelo y temporizadores múltiples para la mesada.</p>
+  </div>
+  <a href="catalogos.html#fichas" class="mc-btn" style="text-decoration:none">← Volver al Recetario</a>
+ </div>
+
+ <section class="mc-toolbar" aria-label="Controles de cocina">
+  <div class="mc-select-wrap">
+   <label for="mc-receta">Receta en mesada</label>
+   <select id="mc-receta"><option value="">Cargando recetas…</option></select>
+  </div>
+  <button type="button" class="mc-btn" id="mc-font-dec" aria-label="Achicar letra">A−</button>
+  <button type="button" class="mc-btn" id="mc-font-inc" aria-label="Agrandar letra">A+</button>
+  <button type="button" class="mc-btn" id="mc-wake" aria-pressed="false" title="Evita que se apague la pantalla del celular mientras cocinás">☀️ Pantalla encendida</button>
+  <button type="button" class="mc-btn" id="mc-voz" title="Lee en voz alta el paso actual">🔊 Leer paso</button>
+ </section>
+
+ <section class="mc-scale-bar" id="mc-scale-bar" hidden aria-label="Escalado al vuelo">
+  <div class="mc-mults" role="group" aria-label="Multiplicador rápido">
+   <button type="button" class="mc-mult" data-mult="0.5" aria-pressed="false">×0.5</button>
+   <button type="button" class="mc-mult" data-mult="1" aria-pressed="true">×1</button>
+   <button type="button" class="mc-mult" data-mult="1.5" aria-pressed="false">×1.5</button>
+   <button type="button" class="mc-mult" data-mult="2" aria-pressed="false">×2</button>
+   <button type="button" class="mc-mult" data-mult="3" aria-pressed="false">×3</button>
+  </div>
+  <div class="mc-scale-inputs">
+   <label id="mc-wrap-porc">Porciones <input id="mc-porciones" type="number" min="1" step="1"></label>
+   <label id="mc-wrap-molde" hidden>Molde (cm) <input id="mc-molde" type="number" min="8" max="60" step="1"></label>
+   <span class="mc-factor-pill" id="mc-factor-pill">×1 · Receta base</span>
+  </div>
+ </section>
+
+ <section class="mc-timers" aria-label="Temporizadores sonoros múltiples">
+  <div class="mc-timers-head">
+   <h2>⏱️ Temporizadores múltiples</h2>
+   <div class="mc-presets">
+    <button type="button" class="mc-btn chico" data-preset="5" data-label="Batido / descanso">+5 min</button>
+    <button type="button" class="mc-btn chico" data-preset="10" data-label="Almíbar / baño">+10 min</button>
+    <button type="button" class="mc-btn chico" data-preset="15" data-label="Heladera / frío">+15 min</button>
+    <button type="button" class="mc-btn chico" data-preset="30" data-label="Horno">+30 min</button>
+    <button type="button" class="mc-btn chico" data-preset="45" data-label="Horneado largo">+45 min</button>
+   </div>
+  </div>
+  <form id="mc-timer-form" class="mc-custom-timer">
+   <input id="mc-t-nombre" type="text" maxlength="40" placeholder="Ej: Horno bizcochuelo" style="flex:1 1 180px">
+   <input id="mc-t-min" type="number" min="1" max="600" value="25" aria-label="Minutos" style="width:90px">
+   <button type="submit" class="mc-btn primario chico">+ Iniciar temporizador</button>
+  </form>
+  <div id="mc-timer-grid" class="mc-timer-grid"></div>
+ </section>
+
+ <p id="mc-estado" class="mc-sub" role="status"></p>
+
+ <div id="mc-contenido" class="mc-grid" hidden>
+  <section class="mc-panel" aria-label="Checklist de ingredientes">
+   <div class="mc-panel-head">
+    <h2>🥣 Ingredientes</h2>
+    <div style="display:flex;gap:8px;align-items:center">
+     <span class="mc-prog" id="mc-ing-prog">0 de 0</span>
+     <button type="button" class="mc-btn chico" id="mc-ing-reset">Reiniciar</button>
+    </div>
+   </div>
+   <div id="mc-ing-list" class="mc-check-list"></div>
+  </section>
+
+  <section class="mc-panel" aria-label="Procedimiento paso a paso">
+   <div class="mc-panel-head">
+    <h2>👩‍🍳 Paso a paso</h2>
+    <div style="display:flex;gap:8px;align-items:center">
+     <span class="mc-prog" id="mc-paso-prog">0 de 0</span>
+     <button type="button" class="mc-btn chico" id="mc-paso-next">Siguiente paso →</button>
+    </div>
+   </div>
+   <div id="mc-pasos" class="mc-steps"></div>
+  </section>
+ </div>
+
+ <section id="mc-vacio" class="mc-panel mc-empty" hidden>
+  <p>Todavía no tenés recetas listas para cocinar. Creá o completá una ficha desde <a href="catalogos.html#fichas">Recetario</a>.</p>
+ </section>
+</main>
+</body>
+</html>

@@ -27,6 +27,8 @@
   cash:'M2 7h20v10H2ZM12 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4ZM6 12h.01M18 12h.01',
   truck:'M1 5h14v11H1ZM15 9h4l4 4v3h-8ZM6 19a2 2 0 1 0 0-4 2 2 0 1 0 0 4ZM18 19a2 2 0 1 0 0-4 2 2 0 1 0 0 4Z',
   wrench:'M14.7 6.3a4 4 0 0 0 5.4 5.4l-9.9 9.9a2 2 0 0 1-2.8-2.8l9.9-9.9a4 4 0 0 0-2.6-2.6Z',
+  chef:'M6 14h12v5H6ZM7 14a4 4 0 0 1-1-7.8A5 5 0 0 1 18 6.2 4 4 0 0 1 17 14',
+  cake:'M4 13h16v7H4ZM6 13v-3h12v3M12 6v4M12 4a1 1 0 1 0 0 2',
   calc:'M5 2h14v20H5ZM9 7h6M9 12h1m4 0h1m-6 5h1m4 0h1',
   plus:'M12 4v16M4 12h16', menu:'M4 6h16M4 12h16M4 18h16',
   moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
@@ -38,12 +40,12 @@
  ['home','Inicio','inicio.html'],['calendar','Calendario','agenda.html?v=calendario'],['chart','Resumen','agenda.html?v=resumen'],
  ['file','Presupuestos','presupuestos.html'],['copy','Plantillas','plantillas.html'],['user','Clientes','clientes.html'],
  ['book','Recetario','catalogos.html#fichas'],['leaf','Ingredientes','catalogos.html#ingrediente'],['box','Materiales','catalogos.html#material'],
- ['calc','Calculadora','inicio.html#precios'],['plus','Nuevo presupuesto','nuevo-presupuesto.html'],['clipboard','Pedidos y producción','pedidos.html'],['wallet','Pagos y señas','pagos.html'],['sparkle','Dulce IA','ia.html'],['user','Mi suscripción','plan.html'],['layers','Inventario','inventario.html'],['cart','Lista de compras','compras.html'],['store','Catálogo digital','catalogo.html'],['cash','Finanzas y caja','finanzas.html'],['truck','Proveedores','proveedores.html'],['wrench','Herramientas','herramientas.html']
+ ['calc','Calculadora','inicio.html#precios'],['plus','Nuevo presupuesto','nuevo-presupuesto.html'],['clipboard','Pedidos y producción','pedidos.html'],['wallet','Pagos y señas','pagos.html'],['sparkle','Dulce IA','ia.html'],['user','Mi suscripción','plan.html'],['layers','Inventario','inventario.html'],['cart','Lista de compras','compras.html'],['store','Catálogo digital','catalogo.html'],['cash','Finanzas y caja','finanzas.html'],['truck','Proveedores','proveedores.html'],['wrench','Herramientas','herramientas.html'],['chef','Modo cocina','modo-cocina.html'],['cake','Mesa dulce','mesa-dulce.html']
  ];
  const link=(i,label=links[i][1])=>'<a data-route="'+i+'" href="'+links[i][2]+'" title="'+links[i][1]+'" aria-label="'+links[i][1]+'">'+icon(links[i][0])+'<span>'+label+'</span></a>';
  const rail=document.createElement('aside');
  rail.id='dc-rail';
- rail.innerHTML='<div class="dc-brand"><a href="inicio.html"><b>DC</b><span>Dulce Control<small>Mi taller</small></span></a><button aria-label="Cerrar menú">'+icon('close')+'</button></div><nav aria-label="Secciones">'+[0,11,1,2,18,13,3,12,17,4,5,6,7,8,15,16,19,20,9,14].map(i=>({0:'General',3:'Ventas',6:'Mi taller'}[i]?'<small>'+({0:'General',3:'Ventas',6:'Mi taller'}[i])+'</small>':'')+link(i)).join('')+'</nav>'+link(10);
+ rail.innerHTML='<div class="dc-brand"><a href="inicio.html"><b>DC</b><span>Dulce Control<small>Mi taller</small></span></a><button aria-label="Cerrar menú">'+icon('close')+'</button></div><nav aria-label="Secciones">'+[0,11,1,2,18,13,3,22,12,17,4,5,6,21,7,8,15,16,19,20,9,14].map(i=>({0:'General',3:'Ventas',6:'Mi taller'}[i]?'<small>'+({0:'General',3:'Ventas',6:'Mi taller'}[i])+'</small>':'')+link(i)).join('')+'</nav>'+link(10);
  body.prepend(rail);
  const header=document.querySelector('#dc-head');
  header.querySelector('#toggle').innerHTML=icon('menu');
