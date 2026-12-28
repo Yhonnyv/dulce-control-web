@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="nuevo-presupuesto.css">
     <script defer src="../config.js"></script>
     <script defer src="../supabase.js"></script>
-    <script defer src="cotizaciones.js?v=ia"></script>
+    <script defer src="cotizaciones.js?v=precio1"></script>
     <script defer src="interfaz.js?v=cat1"></script>
 <script defer src="acceso.js"></script>
 <link rel="stylesheet" href="interfaz.css"></head>
@@ -154,6 +154,14 @@
                                 <label for="mano-obra">Mano de obra</label>
                                 <input class="form-control" id="mano-obra" type="number" min="0" step=".01" value="0" required>
 
+                            </div>
+                            <div class="precio-manual-box">
+                                <label for="precio-manual">Editar precio final (opcional, ARS)</label>
+                                <div class="campo-precio-manual">
+                                    <input class="form-control" id="precio-manual" type="number" min="0" step=".01" placeholder="Usar precio sugerido">
+                                    <button type="button" id="usar-sugerido" hidden>Usar sugerido</button>
+                                </div>
+                                <small id="aviso-precio-manual" class="nota">Dejalo vacío para usar el cálculo automático.</small>
                             </div>
                             <div class="precio-final">
                                 <strong>Precio final</strong>

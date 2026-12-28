@@ -28,6 +28,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             if(!clients.some(c=>c.id===draft.cliente_id)) customer.add(new Option(p.cliente,draft.cliente_id));
             customer.value=draft.cliente_id;
             for(const [field,value] of Object.entries({telefono:p.telefono,pedido:p.pedido,fecha:p.entrega,porciones:p.porciones,tamano:p.tamano,decoracion:p.decoracion,multiplicador:p.factor,"mano-obra":p.trabajo})) $("#"+field).value=value??"";
+            if(p.precio_manual&&p.total!=null&&$("#precio-manual")) $("#precio-manual").value=p.total;
         }
         if(template){
             for(const [field,value] of Object.entries({porciones:template.porciones,tamano:template.tamano,decoracion:template.decoracion,multiplicador:template.factor,"mano-obra":template.trabajo})) $("#"+field).value=value??"";
@@ -49,25 +50,62 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         }));
         const params=()=>({lineas:lines(),factor:$("#multiplicador").value,trabajo:$("#mano-obra").value,porciones:Number($("#porciones").value)});
         const outputs=[...form.querySelectorAll(".linea-total strong,.renglon strong,.valor b,.precio-final > small")];
+        let lastCalc=null;
+        function readManualPrice(){
+            const input=$("#precio-manual");
+            const raw=String(input?.value??"").trim().replace(",",".");
+            if(!raw) return null;
+            if(!/^\d+(?:\.\d{1,2})?$/.test(raw)) return NaN;
+            const n=Number(raw);
+            return Number.isFinite(n)&&n>=0?n:NaN;
+        }
+        function paintFinalPrice(){
+            const manual=readManualPrice();
+            const resetBtn=$("#usar-sugerido"), note=$("#aviso-precio-manual");
+            if(resetBtn) resetBtn.hidden=manual===null;
+            if(Number.isNaN(manual)){
+                if(note) note.textContent="Ingresá un precio válido (hasta dos decimales).";
+                return;
+            }
+            const servings=Math.max(1,Number($("#porciones").value)||1);
+            if(manual!==null){
+                if(outputs[5]) outputs[5].textContent=money(manual);
+                if(outputs[6]) outputs[6].textContent=money(manual/servings)+" por porción";
+                if(note) note.textContent="Precio final editado manualmente"+(lastCalc?" (sugerido: "+money(lastCalc.total)+").":".");
+            }else{
+                if(lastCalc&&outputs[5]) outputs[5].textContent=money(lastCalc.total);
+                if(lastCalc&&outputs[6]) outputs[6].textContent=money(lastCalc.por_porcion)+" por porción";
+                if(note) note.textContent="Dejalo vacío para usar el cálculo automático.";
+            }
+        }
+        if($("#usar-sugerido")) $("#usar-sugerido").onclick=()=>{
+            if($("#precio-manual")) $("#precio-manual").value="";
+            dirty=true;
+            paintFinalPrice();
+        };
         function schedule(keepError=false){
             const current=++revision;
             $("#titulo-recetas small").textContent="("+form.querySelectorAll('tr[data-tipo="receta"]').length+")";
             $("#titulo-materiales small").textContent="("+form.querySelectorAll('tr[data-tipo="material"]').length+")";
             clearTimeout(timer);
+            lastCalc=null;
             for(const output of outputs) output.textContent="—";
             for(const cell of form.querySelectorAll("td.importe")) cell.textContent="—";
+            paintFinalPrice();
             timer=setTimeout(async ()=>{
                 try {
                     const p=params();
                     if(!p.factor || !p.trabajo || !p.porciones || p.lineas.some(l=>!l.cantidad)) return;
                     const data=check(await db.rpc(editId?"calcular_revision":"calcular_cotizacion",editId?{...p,origen:editId}:p));
                     if(current!==revision) return;
+                    lastCalc=data;
                     const totals=[data.recetas,data.materiales,data.recetas,data.recetas_con_factor,data.materiales,data.total,data.por_porcion];
                     outputs.forEach((out,i)=>{out.textContent=money(totals[i])+(i===6?" por porción":"");});
                     form.querySelectorAll("tbody tr").forEach((row,i)=>{
                         row.cells[2].textContent=money(data.lineas[i].unitario);
                         row.cells[3].textContent=money(data.lineas[i].subtotal);
                     });
+                    paintFinalPrice();
                     if(!keepError) status.textContent="";
                 } catch(error){if(current===revision && !keepError) status.textContent="Revisá los componentes y valores: "+error.message;}
             },180);
@@ -112,11 +150,17 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         form.oninput=({target})=>{
             if(target.type==="search" || target.id?.startsWith("sel-")) return;
             dirty=true;
+            if(target.id==="precio-manual"){ paintFinalPrice(); return; }
             if(target.type==="number") schedule();
         };
         form.onsubmit=async event=>{
             event.preventDefault();
             if(saving) return;
+            const manualPrice=readManualPrice();
+            if(Number.isNaN(manualPrice)){
+                status.textContent="Revisá el precio final personalizado (usá hasta dos decimales).";
+                return;
+            }
             saving=true;
             dirty=true;
             clearTimeout(timer);
@@ -129,6 +173,9 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 const id=check(await db.rpc(editId?"editar_cotizacion":"guardar_cotizacion",{...params(),...mode,cliente:customer.value,
                     pedido:$("#pedido").value,entrega:$("#fecha").value,decoracion:$("#decoracion").value,tamano:$("#tamano").value}));
                 if(!id) throw Error("Falta la confirmación del servidor.");
+                if(manualPrice!==null){
+                    check(await db.rpc("ajustar_precio_presupuesto_dc",{origen:id,nuevo_total:manualPrice}));
+                }
                 dirty=false;
                 location.assign("vista-previa.html?id="+encodeURIComponent(id));
             } catch(error){
@@ -201,6 +248,37 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             try{check(await db.rpc("crear_plantilla",{origen:id,nombre:name.value.trim(),operacion:templateKey}));templateKey=crypto.randomUUID();templateForm.reset();status.textContent="Plantilla guardada.";}
             catch(error){status.textContent=error.message;}finally{saveTemplate.disabled=false;}
         };
+        if(["Borrador","Pendiente","Aprobado"].includes(p.estado)){
+            const priceForm=document.createElement("form");
+            const priceLabel=element("label","Editar precio final (ARS) ");
+            const priceInput=document.createElement("input");
+            priceInput.type="number";priceInput.min="0";priceInput.step=".01";priceInput.required=true;priceInput.value=p.total;
+            priceLabel.append(priceInput);
+            const savePrice=element("button","Actualizar precio");
+            priceForm.append(priceLabel,savePrice);
+            if(p.precio_manual&&p.total_sugerido!=null){
+                const restore=element("button","Usar sugerido ("+money(p.total_sugerido)+")");
+                restore.type="button";
+                restore.onclick=async()=>{
+                    restore.disabled=savePrice.disabled=true;
+                    try{check(await db.rpc("ajustar_precio_presupuesto_dc",{origen:id,nuevo_total:Number(p.total_sugerido)}));location.reload();}
+                    catch(error){status.textContent=error.message;restore.disabled=savePrice.disabled=false;}
+                };
+                priceForm.append(restore);
+            }
+            priceForm.onsubmit=async event=>{
+                event.preventDefault();
+                const val=Number(String(priceInput.value).replace(",","."));
+                if(!Number.isFinite(val)||val<0||Math.round(val*100)/100!==val){
+                    status.textContent="Ingresá un precio válido (hasta dos decimales).";
+                    return;
+                }
+                savePrice.disabled=true;
+                try{check(await db.rpc("ajustar_precio_presupuesto_dc",{origen:id,nuevo_total:val}));location.reload();}
+                catch(error){status.textContent=error.message;savePrice.disabled=false;}
+            };
+            actions.append(priceForm);
+        }
         if(p.estado==="Borrador"){
             const edit=element("a","Editar borrador");edit.href="nuevo-presupuesto.html?editar="+id;actions.append(edit);
         }
