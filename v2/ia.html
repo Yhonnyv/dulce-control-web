@@ -4,21 +4,231 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dulce IA · Dulce Control 2.0</title>
 <link rel="stylesheet" href="gestion.css">
+<link rel="stylesheet" href="ia.css?v=ia2">
 <script defer src="../config.js"></script>
 <script defer src="../supabase.js"></script>
-<script defer src="ia.js?v=planes1"></script>
+<script defer src="ia.js?v=ia2"></script>
 <script defer src="interfaz.js?v=mod1"></script>
 <script defer src="acceso.js"></script>
-<link rel="stylesheet" href="interfaz.css?v=fecha1"></head>
+<link rel="stylesheet" href="interfaz.css?v=fecha1">
+</head>
 <body class="dc">
-<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header><main class="contenido gestion"><h1>Dulce IA</h1><p><span id="cuota">Consultando plan…</span> · <a href="plan.html">Mi suscripción</a></p>
-<p>Elegí una tarea y revisá el resultado antes de usarlo. Los borradores no se guardan automáticamente.</p>
-<section><form id="consulta">
-<label>Herramienta<select id="modo"><option value="asesor">Asesor del taller</option><option value="whatsapp">WhatsApp a presupuesto</option><option value="receta">Texto a receta</option><option value="imagen">Escanear factura o receta</option><option value="redes">Texto para Instagram o WhatsApp</option></select></label>
-<p id="pista"></p><label>Mensaje<textarea id="texto" rows="6" maxlength="6000"></textarea></label>
-<div id="archivo" hidden><label>Foto JPG, PNG o WebP de hasta 4 MB<input id="foto" type="file" accept="image/jpeg,image/png,image/webp"></label></div>
-<div id="contexto"><label><input type="checkbox" id="totales"> Incluir solo totales de cobros y saldos del taller</label></div>
-<p>Al generar, se envía a Gemini el contenido elegido. Quitá datos personales y bancarios de textos y fotos.</p>
-<button class="primario" id="enviar" disabled>Generar con Gemini</button></form><p id="mensaje" role="status"></p></section>
-<section id="respuesta" hidden><h2>Resultado para revisar</h2><textarea id="resultado" rows="10"></textarea>
-<button id="copiar">Copiar texto</button> <a id="abrir" hidden></a></section></main></body></html>
+<header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
+<main class="contenido ia-wrap">
+ <div class="ia-head">
+  <div>
+   <h1>Dulce IA</h1>
+   <p class="ia-sub">Escaneá facturas y recetas para cargarlas en segundos, o consultá a tu asesora conectada a los números reales del taller.</p>
+  </div>
+  <div class="ia-cuota-pill"><span id="cuota">Consultando plan…</span> · <a href="plan.html">Mi suscripción</a></div>
+ </div>
+
+ <div class="ia-tabs" role="tablist" aria-label="Herramientas de Dulce IA">
+  <button type="button" class="ia-tab" data-tab="escaner" role="tab" aria-selected="true">📸 Escanear factura o receta</button>
+  <button type="button" class="ia-tab" data-tab="asesor" role="tab" aria-selected="false">💬 Asesor del taller</button>
+  <button type="button" class="ia-tab" data-tab="whatsapp" role="tab" aria-selected="false">📲 WhatsApp a presupuesto</button>
+  <button type="button" class="ia-tab" data-tab="textos" role="tab" aria-selected="false">📝 Texto a receta y Redes</button>
+ </div>
+
+ <!-- PESTAÑA 1: ESCÁNER DE FACTURAS Y RECETAS -->
+ <section id="panel-escaner" class="ia-card">
+  <h2>Escanear foto y cargar en la app</h2>
+  <p class="ia-muted">Sacá o subí una foto clara. Revisá lo que leyó la IA y guardalo directo en tu catálogo o recetario con un botón.</p>
+
+  <div class="ia-mode-grid">
+   <button type="button" class="ia-mode-btn" id="btn-scan-factura" aria-pressed="true">
+    <strong>🧾 Factura o ticket de compra</strong>
+    <span>Actualiza precios de ingredientes, crea los nuevos y opcionalmente registra el gasto en Finanzas.</span>
+   </button>
+   <button type="button" class="ia-mode-btn" id="btn-scan-receta" aria-pressed="false">
+    <strong>📖 Foto de una receta</strong>
+    <span>Extrae ingredientes, cantidades y paso a paso para guardar la ficha directo en el Recetario.</span>
+   </button>
+  </div>
+
+  <label class="ia-drop" for="scan-foto">
+   <input id="scan-foto" type="file" accept="image/*">
+   <strong id="scan-drop-titulo">Tocá acá para elegir o sacar una foto</strong>
+   <small>JPG, PNG o WebP · Se optimiza automáticamente desde el celular. Tapá datos bancarios o DNI.</small>
+   <img id="scan-preview" class="ia-preview" alt="Vista previa" hidden>
+  </label>
+
+  <div class="ia-field">
+   <label for="scan-nota">Aclaración opcional para la IA</label>
+   <input id="scan-nota" type="text" maxlength="300" placeholder="Ej: Solo los ingredientes de pastelería / Es una torta para molde de 22 cm">
+  </div>
+
+  <div class="ia-actions">
+   <button type="button" class="ia-btn primario" id="btn-analizar-foto" disabled>Analizar foto con Dulce IA</button>
+   <button type="button" class="ia-btn" id="btn-limpiar-foto" hidden>Elegir otra foto</button>
+  </div>
+  <p id="scan-estado" class="ia-status" role="status"></p>
+
+  <!-- REVISIÓN FACTURA -->
+  <div id="box-factura" hidden>
+   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+   <h3>Revisar factura detectada</h3>
+   <p class="ia-muted" id="fac-notas-ia" hidden></p>
+   <div class="ia-row">
+    <div class="ia-field"><label for="fac-proveedor">Proveedor / comercio</label><input id="fac-proveedor" type="text" maxlength="120" placeholder="Ej: Mayorista del Centro"></div>
+    <div class="ia-field"><label for="fac-fecha">Fecha de compra</label><input id="fac-fecha" type="date"></div>
+    <div class="ia-field"><label for="fac-total">Total de la compra (ARS)</label><input id="fac-total" type="number" step="0.01" min="0"></div>
+   </div>
+
+   <div class="ia-table-wrap">
+    <table class="ia-table">
+     <thead><tr><th>Usar</th><th>Producto detectado</th><th>Vincular en Ingredientes</th><th>Cantidad</th><th>Unidad</th><th>Precio línea ($)</th><th></th></tr></thead>
+     <tbody id="fac-tbody"></tbody>
+    </table>
+   </div>
+   <div class="ia-actions">
+    <button type="button" class="ia-btn chico" id="fac-add-row">+ Agregar fila</button>
+   </div>
+
+   <div class="ia-checks">
+    <label><input type="checkbox" id="fac-opt-insumos" checked> Actualizar precios de los ingredientes vinculados y crear los nuevos</label>
+    <label><input type="checkbox" id="fac-opt-gasto" checked> Registrar también esta compra como gasto en Finanzas</label>
+    <div id="fac-medio-wrap" style="padding-left:26px;max-width:260px">
+     <select id="fac-medio" aria-label="Medio de pago">
+      <option value="Transferencia">Transferencia</option>
+      <option value="Mercado Pago">Mercado Pago</option>
+      <option value="Efectivo">Efectivo</option>
+      <option value="Tarjeta">Tarjeta</option>
+      <option value="Otro">Otro</option>
+     </select>
+    </div>
+    <label id="fac-opt-stock-wrap" hidden><input type="checkbox" id="fac-opt-stock"> Sumar cantidades al stock del Inventario opcional</label>
+   </div>
+
+   <div class="ia-actions">
+    <button type="button" class="ia-btn primario" id="btn-aplicar-factura">Guardar en mi taller</button>
+   </div>
+   <p id="fac-resultado" class="ia-status" role="status"></p>
+   <div id="fac-links" class="ia-links" hidden>
+    <a href="catalogos.html#ingrediente">Ver Ingredientes →</a>
+    <a href="finanzas.html">Ver Finanzas →</a>
+   </div>
+  </div>
+
+  <!-- REVISIÓN RECETA (usada por foto y por texto estructurado) -->
+  <div id="box-receta" hidden>
+   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+   <h3>Revisar receta antes de guardar</h3>
+   <div class="ia-row">
+    <div class="ia-field"><label for="rec-nombre">Nombre de la receta</label><input id="rec-nombre" type="text" maxlength="120"></div>
+    <div class="ia-field"><label for="rec-categoria">Categoría</label><input id="rec-categoria" type="text" maxlength="60" placeholder="Tortas, Rellenos, Galletas…"></div>
+    <div class="ia-field"><label for="rec-porciones">Porciones</label><input id="rec-porciones" type="number" min="1" step="1"></div>
+    <div class="ia-field"><label for="rec-minutos">Minutos totales</label><input id="rec-minutos" type="number" min="1" step="1"></div>
+    <div class="ia-field"><label for="rec-molde">Molde (opcional)</label><input id="rec-molde" type="text" maxlength="60" placeholder="Ej: Redondo 20 cm"></div>
+   </div>
+
+   <div class="ia-table-wrap">
+    <table class="ia-table">
+     <thead><tr><th>Usar</th><th>Ingrediente</th><th>Vincular en catálogo</th><th>Cantidad</th><th>Unidad base</th><th></th></tr></thead>
+     <tbody id="rec-tbody"></tbody>
+    </table>
+   </div>
+   <div class="ia-actions">
+    <button type="button" class="ia-btn chico" id="rec-add-row">+ Agregar ingrediente</button>
+   </div>
+   <p class="ia-muted" style="margin-top:8px">Los marcados como <strong>Crear ingrediente nuevo</strong> se darán de alta automáticamente en tu catálogo (podrás cargarles el precio luego en Ingredientes).</p>
+
+   <div class="ia-field">
+    <label for="rec-procedimiento">Procedimiento paso a paso</label>
+    <textarea id="rec-procedimiento" rows="6"></textarea>
+   </div>
+
+   <div class="ia-actions">
+    <button type="button" class="ia-btn primario" id="btn-guardar-receta">Guardar directo en Recetario</button>
+    <button type="button" class="ia-btn" id="btn-copiar-receta">Copiar texto</button>
+   </div>
+   <p id="rec-resultado" class="ia-status" role="status"></p>
+   <div id="rec-links" class="ia-links" hidden>
+    <a href="catalogos.html">Abrir Recetario →</a>
+    <a href="catalogos.html#ingrediente">Completar precios de ingredientes →</a>
+   </div>
+  </div>
+ </section>
+
+ <!-- PESTAÑA 2: ASESOR CONECTADO AL TALLER -->
+ <section id="panel-asesor" class="ia-card" hidden>
+  <h2>Asesor del taller</h2>
+  <div class="ia-ctx-bar">
+   <label><input type="checkbox" id="chk-contexto" checked> Conectar con los números reales de mi taller (sin datos personales de clientes)</label>
+   <span id="ctx-resumen" class="ia-ctx-pill">Cargando datos del taller…</span>
+  </div>
+  <div class="ia-chips" id="ia-chips">
+   <button type="button" class="ia-chip" data-q="¿Cuánto gané este mes entre cobros y gastos?">¿Cuánto gané este mes?</button>
+   <button type="button" class="ia-chip" data-q="¿Qué pedidos tengo próximos y cuánto falta cobrar?">Próximos pedidos y cobros</button>
+   <button type="button" class="ia-chip" data-q="¿Qué ingredientes necesito comprar para los pedidos activos?">¿Qué tengo que comprar?</button>
+   <button type="button" class="ia-chip" data-q="Dame 3 consejos concretos para mejorar mi ganancia con los datos que ves">Mejorar mi ganancia</button>
+  </div>
+  <div id="chat-log" class="ia-chat-log" aria-live="polite">
+   <div class="ia-bubble bot">¡Hola! Soy Dulce IA. Con la casilla activada arriba puedo ver tus pedidos activos, compras pendientes, cobros, gastos de Finanzas, recetas e insumos para responderte con los números reales de tu taller. ¿En qué te ayudo?</div>
+  </div>
+  <form id="chat-form" class="ia-chat-form">
+   <textarea id="chat-input" rows="2" maxlength="4000" placeholder="Escribí tu pregunta sobre precios, pedidos, caja o producción…"></textarea>
+   <button type="submit" class="ia-btn primario" id="btn-chat-enviar" disabled>Enviar</button>
+  </form>
+  <div class="ia-actions">
+   <button type="button" class="ia-btn chico" id="btn-chat-limpiar">Nueva charla</button>
+   <span id="chat-estado" class="ia-status" role="status" style="margin:0"></span>
+  </div>
+ </section>
+
+ <!-- PESTAÑA 3: WHATSAPP A PRESUPUESTO -->
+ <section id="panel-whatsapp" class="ia-card" hidden>
+  <h2>WhatsApp a presupuesto</h2>
+  <p class="ia-muted">Pegá el mensaje de tu cliente (sin nombre ni teléfono) y Dulce IA arma el borrador para pasarlo directo a Nuevo presupuesto.</p>
+  <form id="form-wa">
+   <div class="ia-field">
+    <label for="wa-texto">Mensaje del cliente</label>
+    <textarea id="wa-texto" rows="5" maxlength="6000" placeholder="Ej: Hola! Quería consultar por una chocotorta para 25 personas para el sábado 15, con decoración rosa…"></textarea>
+   </div>
+   <div class="ia-actions">
+    <button type="submit" class="ia-btn primario" id="btn-wa-enviar" disabled>Extraer borrador de presupuesto</button>
+   </div>
+  </form>
+  <p id="wa-estado" class="ia-status" role="status"></p>
+  <div id="wa-box" hidden style="margin-top:14px">
+   <div class="ia-field"><label for="wa-resultado">Borrador listo para revisar</label><textarea id="wa-resultado" rows="7"></textarea></div>
+   <div class="ia-actions">
+    <button type="button" class="ia-btn primario" id="btn-wa-abrir">Abrir en Nuevo presupuesto →</button>
+    <button type="button" class="ia-btn" id="btn-wa-copiar">Copiar</button>
+   </div>
+  </div>
+ </section>
+
+ <!-- PESTAÑA 4: TEXTO A RECETA Y REDES -->
+ <section id="panel-textos" class="ia-card" hidden>
+  <h2>Texto a receta y textos comerciales</h2>
+  <div class="ia-mode-grid">
+   <button type="button" class="ia-mode-btn" id="btn-txt-receta" aria-pressed="true">
+    <strong>🍰 Pegar receta en texto</strong>
+    <span>Pegá una receta de WhatsApp o internet y cargala estructurada directo en tu Recetario.</span>
+   </button>
+   <button type="button" class="ia-mode-btn" id="btn-txt-redes" aria-pressed="false">
+    <strong>✨ Texto para Instagram o WhatsApp</strong>
+    <span>Redactá publicaciones o mensajes breves para ofrecer tus productos.</span>
+   </button>
+  </div>
+  <form id="form-txt">
+   <div class="ia-field">
+    <label id="txt-label" for="txt-input">Pegá los ingredientes y pasos de la receta</label>
+    <textarea id="txt-input" rows="6" maxlength="6000" placeholder="Ej: Bizcochuelo 20cm: 4 huevos, 120g azúcar, 120g harina 0000. Batir a punto letra…"></textarea>
+   </div>
+   <div class="ia-actions">
+    <button type="submit" class="ia-btn primario" id="btn-txt-enviar" disabled>Procesar con Dulce IA</button>
+   </div>
+  </form>
+  <p id="txt-estado" class="ia-status" role="status"></p>
+  <div id="txt-redes-box" hidden style="margin-top:14px">
+   <div class="ia-field"><label for="txt-redes-out">Texto generado</label><textarea id="txt-redes-out" rows="7"></textarea></div>
+   <div class="ia-actions">
+    <button type="button" class="ia-btn" id="btn-txt-copiar">Copiar texto</button>
+   </div>
+  </div>
+ </section>
+</main>
+</body>
+</html>
