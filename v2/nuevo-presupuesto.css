@@ -107,10 +107,11 @@
 .cabecera-tarjeta { margin-bottom: 10px; flex-wrap: wrap; }
 .cabecera-tarjeta small { font: 400 .75rem Inter, sans-serif; color: var(--gris); margin-left: 3px; }
 .table-responsive { position: relative; overflow-y: hidden; margin: 0 -3px; padding: 0 3px; }
-.tabla-detalle { width: 100%; min-width: 435px; border-collapse: collapse; }
-.tabla-detalle th, .tabla-detalle td { padding: 9px 5px; border-bottom: 1px solid var(--borde); }
-.tabla-detalle :is(th, td):first-child { padding-left: 0; }
-.tabla-detalle td:last-child { width: 28px; padding-right: 0; }
+.tabla-detalle { width: 100%; min-width: 540px; border-collapse: collapse; }
+.tabla-detalle th, .tabla-detalle td { padding: 10px 6px; border-bottom: 1px solid var(--borde); vertical-align: middle; }
+.tabla-detalle :is(th, td):first-child { padding-left: 0; min-width: 180px; word-break: normal; overflow-wrap: break-word; }
+.tabla-detalle td:nth-child(2) input { width: 6.5rem; min-width: 0; }
+.tabla-detalle td:last-child { width: auto; padding-right: 0; text-align: right; white-space: nowrap; }
 .tabla-detalle thead th { font-size: .75rem; font-weight: 400; color: var(--gris); }
 .tabla-detalle tbody th { font-weight: 400; }
 .importe { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -205,3 +206,119 @@
 .campo-cantidad { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
 .campo-cantidad input { width: 6.5rem; min-width: 0; }
 .unidad-tag { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; background: var(--rosado); color: var(--bordo); font-size: .75rem; font-weight: 700; }
+
+@media (max-width: 767.98px) {
+    .dc.nuevo-presupuesto .table-responsive {
+        overflow-x: visible;
+        margin: 0;
+        padding: 0;
+    }
+    .dc.nuevo-presupuesto .tabla-detalle {
+        min-width: 0;
+        width: 100%;
+        display: block;
+    }
+    .dc.nuevo-presupuesto .tabla-detalle thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px 12px;
+        align-items: center;
+        padding: 14px;
+        border: 1px solid var(--borde);
+        border-radius: 12px;
+        background: var(--fondo);
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0;
+        border: 0;
+        min-width: 0;
+        background-color: transparent;
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody td:nth-child(1) {
+        grid-column: 1;
+        grid-row: 1;
+        display: block;
+        min-width: 0;
+        font-weight: 600;
+        font-size: 15px;
+        line-height: 1.35;
+        color: var(--texto);
+        word-break: normal;
+        overflow-wrap: break-word;
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody td:nth-child(5) {
+        grid-column: 2;
+        grid-row: 1;
+        width: auto;
+        align-self: start;
+        justify-content: flex-end;
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody td:nth-child(5) button {
+        padding: 5px 10px;
+        font-size: 12.5px;
+        border-radius: 8px;
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody td:nth-child(2) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        padding-top: 10px;
+        border-top: 1px solid var(--borde);
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody td:nth-child(2)::before {
+        content: "Cantidad";
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--gris);
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody td:nth-child(2) input {
+        width: 7.5rem;
+        text-align: right;
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody td:nth-child(3) {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        text-align: right;
+        font-size: 13.5px;
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody td:nth-child(3)::before {
+        content: "Costo unitario";
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--gris);
+        font-family: Inter, system-ui, sans-serif;
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody td:nth-child(4) {
+        grid-column: 1 / -1;
+        grid-row: 4;
+        text-align: right;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--texto);
+        padding-top: 8px;
+        border-top: 1px dashed var(--borde);
+    }
+    .dc.nuevo-presupuesto .tabla-detalle tbody td:nth-child(4)::before {
+        content: "Subtotal";
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--gris);
+        font-family: Inter, system-ui, sans-serif;
+    }
+}
