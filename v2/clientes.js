@@ -76,7 +76,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
    const c=item.cliente;
    const tr=document.createElement('tr');
 
-   const c1=td(tr);
+   const c1=td(tr,'crm-col-cliente');
    const btnPerfil=document.createElement('button');
    btnPerfil.type='button';btnPerfil.className='crm-nombre-btn';btnPerfil.textContent=c.nombre;
    btnPerfil.onclick=()=>abrirPerfil(item);
@@ -84,29 +84,32 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
    sub.textContent=[c.telefono||'Sin teléfono',item.ultimaCompra?'Última compra '+fechaAR(item.ultimaCompra):'Sin pedidos aún'].join(' · ');
    c1.append(btnPerfil,sub);
 
-   const c2=td(tr);
+   const tieneAlergia=Boolean(c.alergias&&!/^ningun[ao]?$/i.test(c.alergias.trim()));
+   const tienePref=Boolean(c.preferencias&&c.preferencias.trim());
+   const c2=td(tr,'crm-col-pref'+(tienePref||tieneAlergia?'':' crm-vacia-movil'));
+   c2.dataset.label='Preferencias / Alergias';
    const pref=document.createElement('div');pref.textContent=c.preferencias||'—';
    c2.append(pref);
-   if(c.alergias&&!/^ningun[ao]?$/i.test(c.alergias.trim())){
+   if(tieneAlergia){
     const al=document.createElement('div');al.className='crm-alergia';al.textContent='Alergia: '+c.alergias;
     c2.append(al);
    }
 
-   const c3=td(tr,'num');c3.textContent=String(item.compras);
-   const c4=td(tr,'num');
+   const c3=td(tr,'num crm-col-compras');c3.dataset.label='Compras';c3.textContent=String(item.compras);
+   const c4=td(tr,'num crm-col-total');c4.dataset.label='Total comprado';
    const tot=document.createElement('strong');tot.textContent=pesos(item.totalCents);
    c4.append(tot);
 
-   const c5=td(tr,'num');
+   const c5=td(tr,'num crm-col-saldo');c5.dataset.label='Saldo pendiente';
    const saldo=document.createElement('span');
    if(item.saldoPendienteCents>0){saldo.className='crm-saldo-debe';saldo.textContent=pesos(item.saldoPendienteCents)}
    else{saldo.className='crm-saldo-ok';saldo.textContent='Al día'}
    c5.append(saldo);
 
-   const c6=td(tr,'num');
+   const c6=td(tr,'num crm-col-ops');
    const ops=document.createElement('div');ops.className='crm-ops';
    if(telefonoWhatsApp(c.telefono)){
-    const wa=document.createElement('button');wa.type='button';wa.textContent='WhatsApp';
+    const wa=document.createElement('button');wa.type='button';wa.className='crm-op-wa';wa.textContent='WhatsApp';
     wa.onclick=()=>abrirWhatsApp(c.telefono,'¡Hola '+c.nombre.split(/\s+/)[0]+'!');
     ops.append(wa);
    }
@@ -181,6 +184,7 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
   $('c-telefono').value=c?.telefono||'';
   $('c-email').value=c?.email||'';
   $('c-cumple').value=c?.cumpleanos||'';
+  $('c-cumple').dispatchEvent(new Event('change',{bubbles:true}));
   $('c-direccion').value=c?.direccion||'';
   $('c-preferencias').value=c?.preferencias||'';
   $('c-alergias').value=c?.alergias||'';
