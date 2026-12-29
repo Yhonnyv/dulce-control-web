@@ -145,12 +145,44 @@
    else{t.foto_activa=false}
    return t;
   }
+  function setMoreOptions(open,hasData=false){
+   const box=$('mas-opciones-receta'),btn=$('toggle-mas-opciones');
+   if(!box||!btn)return;
+   box.hidden=!open;
+   btn.setAttribute('aria-expanded',String(open));
+   btn.replaceChildren();
+   btn.append(document.createTextNode(open?'▾ Ocultar más opciones ':'▸ Más opciones '));
+   const sub=document.createElement('small');
+   sub.textContent=open
+    ?'(molde, tiempos, mano de obra, margen, merma, alérgenos)'
+    :(hasData?'· con datos cargados':'(molde, tiempos, mano de obra, margen, merma, alérgenos)');
+   btn.append(sub);
+  }
+  const hasAdvancedData=r=>{
+   if(!r)return false;
+   const t=r.tecnica||{};
+   return Number(t.molde)>0||Number(t.labor)>0||Number(t.hora)>0||Number(t.indirectos)>0||Number(t.envase)>0||Number(t.horno)>0
+    ||(t.margen!=null&&Number(t.margen)!==30)||(t.forma&&t.forma!=='Redondo')||Boolean(String(t.alergenos||'').trim())
+    ||Number(r.minutos)>0||Number(r.merma)>0;
+  };
+  let moreHasData=false;
+  if($('toggle-mas-opciones')){
+   $('toggle-mas-opciones').onclick=()=>{
+    const box=$('mas-opciones-receta');
+    if(box)setMoreOptions(box.hidden,moreHasData);
+   };
+  }
   function openEditor(r){
    $('error-editor').textContent='';
    const t=r?.tecnica||{};
-   for(const k of keys)$(k).value=t[k]??$(k).defaultValue??'';
+   for(const k of keys){
+    if(k==='molde')$(k).value=Number(t[k])>0?t[k]:'';
+    else $(k).value=t[k]??$(k).defaultValue??'';
+   }
    $('forma').value=t.forma||'Redondo';
    $('esBase').checked=!!t.esBase;
+   moreHasData=hasAdvancedData(r);
+   setMoreOptions(false,moreHasData);
    const porGramo=Boolean(t.por_gramo&&Number(t.peso_total_g)>0);
    $('por_gramo').checked=porGramo;
    $('peso_total_g').value=Number(t.peso_total_g)>0?t.peso_total_g:'';

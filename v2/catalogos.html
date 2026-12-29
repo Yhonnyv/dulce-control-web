@@ -1,12 +1,12 @@
 <!doctype html><html lang="es" hidden><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recetas | Dulce Control</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"><link rel="stylesheet" href="estilos-base.css">
-<script defer src="../config.js"></script><script defer src="../supabase.js"></script><script defer src="fichas.js?v=subg1"></script><script defer src="catalogos.js?v=subg1"></script><script defer src="interfaz.js?v=mod2"></script>
+<script defer src="../config.js"></script><script defer src="../supabase.js"></script><script defer src="fichas.js?v=op1"></script><script defer src="catalogos.js?v=subg1"></script><script defer src="interfaz.js?v=mod2"></script>
 <script defer src="acceso.js"></script><style>main.contenido{min-width:0}#fichas,#receta{scroll-margin-top:5rem}#receta button,#revisar{border:1px solid #754260;border-radius:8px;background:white;color:#51213e}#receta button:not([type=button]){background:#51213e;color:white}#fichas,#receta{overflow-wrap:anywhere}#origen{overflow-x:auto}#componentes div{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}#componentes select,#componentes input{flex:1 1 150px;min-width:0;max-width:100%}main input,main select,main button{max-width:100%;padding:.45rem;margin:.3rem 0}#estado{position:sticky;bottom:0;background:white;color:#51213e;padding:.65rem}.datos-lote{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
 #receta input,#procedimiento{width:100%;display:block}#receta h3{font-size:18px;margin-top:20px}
 #partes>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#partes select{flex:2 1 190px;min-width:0}#partes input{flex:1 1 110px;min-width:0}#partes select.sub-unidad{flex:0 0 96px}
 #costo-lote,#resumen-lote:not(:empty){background:var(--soft);color:var(--accent);padding:14px;border-radius:12px;margin:14px 0;white-space:pre-line}
 #procedimiento{min-height:100px;margin-top:6px}summary{cursor:pointer;font-weight:600}
-</style><link rel="stylesheet" href="interfaz.css?v=fecha1"><link rel="stylesheet" href="fichas.css?v=gramo1"></head>
+</style><link rel="stylesheet" href="interfaz.css?v=fecha1"><link rel="stylesheet" href="fichas.css?v=op1"></head>
 <body class="dc estudio">
     <header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
     <div class="d-flex">
@@ -60,6 +60,9 @@
 <label>Categoría<input id="categoria" maxlength="80" list="categorias" placeholder="Ej. Rellenos"></label><datalist id="categorias"></datalist>
 <label class="sub-check"><input type="checkbox" id="esBase"> Es subreceta reutilizable (bizcochuelo, relleno, ganache)</label>
 <label>Porciones<input id="porciones_lote" type="number" min="1" max="100000" placeholder="Opcional"></label>
+<div class="mas-opciones-wrap">
+<button type="button" id="toggle-mas-opciones" class="btn-mas-opciones" aria-expanded="false" aria-controls="mas-opciones-receta">▸ Más opciones <small>(molde, tiempos, mano de obra, margen, merma, alérgenos)</small></button>
+<div id="mas-opciones-receta" class="mas-opciones-grid" hidden>
 <label>Diámetro / lado del molde (cm)<input id="molde" type="number" min="8" max="500" step="0.1" placeholder="Ej. 20"></label>
 <label>Mano de obra (min)<input id="labor" type="number" min="0" max="100000" value="0"></label>
 <label>Valor hora (ARS)<input id="hora" type="number" min="0" step=".01" value="0"></label>
@@ -71,6 +74,9 @@
 <label>Merma (%)<input id="merma" type="number" min="0" max="100" step="0.01" value="0"></label>
 <label>Horneado (min)<input id="horno" type="number" min="0" max="1440"></label>
 <label>Alérgenos (separados por coma)<input id="alergenos" maxlength="300" placeholder="Gluten, huevo, lácteos"></label>
+<small class="mas-op-nota">La merma suma un porcentaje al costo del lote. El precio sugerido incluye mano de obra, indirectos y packaging. En presupuestos se cargan por separado.</small>
+</div>
+</div>
 <div class="foto-editor">
 <strong>Imagen de la receta (opcional)</strong>
 <small id="foto-estado">Sin imagen (no se mostrará ningún recuadro en la ficha).</small>
@@ -81,7 +87,7 @@
 <button type="button" id="foto-quitar" hidden>Eliminar imagen</button>
 </div>
 </div>
-</div><small>La merma suma un porcentaje al costo del lote. El precio sugerido incluye mano de obra, indirectos y packaging. En presupuestos se cargan por separado.</small>
+</div>
 <h3>Ingredientes directos</h3><div id="componentes"></div><button type="button" id="agregar">Agregar ingrediente</button>
 <h3>Subrecetas combinadas</h3><small>Usá lotes (ej. 0,5 = medio lote) o gramos (g) cuando la subreceta tiene peso total cargado.</small>
 <div id="partes"></div><button type="button" id="agregar-parte">Agregar subreceta</button>

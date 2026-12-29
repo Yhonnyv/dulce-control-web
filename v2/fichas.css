@@ -30,6 +30,13 @@ body.estudio.dark{--pale:#29211f;--tabs:#29211f;--line:#362c29;--text:#f5efea;--
 #rejilla .pie-ficha div button.camera[aria-pressed=true]{color:var(--accent)}
 .foto-editor{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
 .foto-editor-acciones{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mas-opciones-wrap{grid-column:1/-1;display:flex;flex-direction:column;gap:12px}
+#editor #receta .btn-mas-opciones{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:flex-start;text-align:left;padding:10px 14px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);color:var(--accent);font-size:13.5px;font-weight:600}
+#editor #receta .btn-mas-opciones:hover{border-color:var(--accent);background:var(--soft)}
+#editor #receta .btn-mas-opciones small{font-size:12px;font-weight:400;color:var(--muted)}
+.mas-opciones-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.mas-opciones-grid[hidden]{display:none}
+.mas-op-nota{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.45}
 .peso-editor{margin:14px 0 8px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
 .peso-check{display:flex!important;align-items:flex-start;gap:8px;font-size:13px!important;font-weight:600!important;margin:0!important;cursor:pointer}
 .peso-check input{margin-top:2px!important;flex-shrink:0}
@@ -119,4 +126,4 @@ body.dark .aviso-precio-card{color:#ffb37b}
 body.dark .falta-precio-tag{color:#ffb37b}
 @media(max-width:1279px){#rejilla{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:1023px){#rejilla{grid-template-columns:repeat(2,minmax(0,1fr))}.estudio main.contenido{padding:20px}.metricas-ficha{grid-template-columns:1fr 1fr}}
-@media(max-width:639px){#rejilla,#editor .datos-lote{grid-template-columns:1fr}.estudio main.contenido{padding:15px}.estudio dialog{padding:16px}.estudio #fichas h1{font-size:24px}#tipos button{padding-inline:9px}.filtros-fichas .lupa{max-width:none}}
+@media(max-width:639px){#rejilla,#editor .datos-lote,.mas-opciones-grid{grid-template-columns:1fr}.estudio main.contenido{padding:15px}.estudio dialog{padding:16px}.estudio #fichas h1{font-size:24px}#tipos button{padding-inline:9px}.filtros-fichas .lupa{max-width:none}}
