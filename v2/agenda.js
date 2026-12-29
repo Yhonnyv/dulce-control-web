@@ -21,9 +21,11 @@ else document.addEventListener("dulce:sesion",async ({detail:db})=>{
     const calendar=params.get("v")==="calendario";
     const view=calendar?"calendario":"resumen";
     document.querySelector(".pagina").textContent=calendar?"Calendario":"Resumen";
-    const active=document.querySelector('a[href="agenda.html?v='+view+'"]');
-    active.classList.add("active");
-    active.setAttribute("aria-current","page");
+    const active=document.querySelector('a[href="agenda.html?v='+view+'"]')||document.querySelector('a[href^="agenda.html"]');
+    if(active){
+        active.classList.add("active");
+        active.setAttribute("aria-current","page");
+    }
     $("titulo").textContent=calendar?"Calendario de entregas":"Resumen mensual";
     const pad=n=>String(n).padStart(2,"0");
     const now=new Date();

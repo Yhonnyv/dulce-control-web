@@ -299,6 +299,11 @@
    const other=['ingrediente','material'].includes(k);
    $('ingrediente').hidden=k!=='ingrediente';$('material').hidden=k!=='material';
    $('fichas').hidden=$('trash-box').hidden=other;
+   const activeTab=other?k:'fichas';
+   for(const a of document.querySelectorAll('#cat-tabs a[data-cat-tab]')){
+    if(a.dataset.catTab===activeTab)a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+   }
   }
   route();window.addEventListener('hashchange',route);
   for(const b of $('tipos').children)b.onclick=()=>{
