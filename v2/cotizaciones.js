@@ -18,13 +18,29 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         const form=$("#constructor");
         const editId=new URLSearchParams(location.search).get("editar");
         const templateId=new URLSearchParams(location.search).get("plantilla");
-        const template=templateId ? check(await db.from("plantillas").select("composicion").eq("id",templateId).single()).composicion : null;
+        const templateRow=templateId ? check(await db.from("plantillas").select("nombre,composicion").eq("id",templateId).single()) : null;
+        const template=templateRow?.composicion || null;
         const draft=editId ? check(await db.from("presupuestos").select("cliente_id,revision,propuesta").eq("id",editId).single()) : null;
         if(draft && draft.propuesta.estado!=="Borrador") throw Error("Solo se pueden editar borradores.");
         const [clients,recipes,materials]=await Promise.all(["clientes","recetas","materiales"].map(catalog));
+        let plantillasList=[];
+        try {
+            const resTpl=await db.from("plantillas").select("id,nombre,composicion").order("nombre");
+            if(resTpl && !resTpl.error && Array.isArray(resTpl.data)) plantillasList=resTpl.data;
+        } catch {}
         const customer=$("#cliente");
         customer.append(new Option("Elegí un cliente",""),...clients.map(c=>new Option(c.nombre,c.id)));
         customer.onchange=()=>{ $("#telefono").value=clients.find(c=>c.id===customer.value)?.telefono || ""; };
+        let multiItems=Array.isArray(draft?.propuesta?.items_multiples) && draft.propuesta.items_multiples.length>=2
+            ? draft.propuesta.items_multiples.map(it=>({
+                pedido:String(it.pedido||"").trim(),
+                porciones:Math.max(0,Math.round(Number(it.porciones)||0)),
+                tamano:String(it.tamano||"").trim(),
+                decoracion:String(it.decoracion||"").trim(),
+                total:Number.isFinite(Number(it.total))?Number(it.total):null
+            })).filter(it=>it.pedido)
+            : [];
+        const hadInitialMulti=multiItems.length>=2;
         if(draft){
             const p=draft.propuesta;
             if(!clients.some(c=>c.id===draft.cliente_id)) customer.add(new Option(p.cliente,draft.cliente_id));
@@ -33,6 +49,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             if(p.precio_manual&&p.total!=null&&$("#precio-manual")) $("#precio-manual").value=p.total;
         }
         if(template){
+            if(templateRow?.nombre && !$("#pedido").value) $("#pedido").value=templateRow.nombre;
             for(const [field,value] of Object.entries({porciones:template.porciones,tamano:template.tamano,decoracion:template.decoracion,multiplicador:template.factor,"mano-obra":template.trabajo})) $("#"+field).value=value??"";
         }
         const operation=crypto.randomUUID();
@@ -114,6 +131,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 } catch(error){if(current===revision && !keepError) status.textContent="Revisá los componentes y valores: "+error.message;}
             },180);
         }
+        const addOrMergeLine={};
         for(const [index,[type,items]] of [["receta",recipes],["material",materials]].entries()){
             const select=$("#sel-"+type);
             const add=select.nextElementSibling;
@@ -170,6 +188,19 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 const remove=element("button","Quitar"); remove.type="button";
                 remove.onclick=()=>{row.remove();changed();}; row.insertCell().append(remove); schedule();
             }
+            addOrMergeLine[type]=(id,nombre,cantidad,info={})=>{
+                const existing=Array.from(form.querySelectorAll("tbody tr")).find(r=>r.dataset?.id===id && r.dataset?.tipo===type);
+                if(existing){
+                    const inp=existing.querySelector("input");
+                    if(inp){
+                        const suma=Math.round((Number(inp.value||0)+Number(cantidad||0))*1e6)/1e6;
+                        inp.value=String(suma);
+                        schedule();
+                        return;
+                    }
+                }
+                addLine(id,nombre,cantidad,info);
+            };
             add.onclick=()=>{
                 dirty=true;
                 const selected=items.find(item=>item.id===select.value);
@@ -185,6 +216,101 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 addLine(l.id,l.nombre,l.cantidad,{perGram,peso});
             }
         }
+        const tplSelect=$("#sel-plantilla"), tplAddBtn=$("#btn-sumar-plantilla"), multiPanel=$("#panel-productos-multi"), multiList=$("#lista-productos-multi"), multiClear=$("#btn-limpiar-multi");
+        function renderMultiPanel(){
+            if(!multiPanel || !multiList || typeof multiList.replaceChildren!=="function") return;
+            multiList.replaceChildren();
+            multiPanel.hidden=multiItems.length<2;
+            if(multiItems.length<2) return;
+            multiItems.forEach((it,idx)=>{
+                const li=document.createElement("li");
+                const txt=document.createElement("span");
+                const strong=element("strong",it.pedido);
+                const det=[it.porciones?it.porciones+" porc.":"",it.tamano||"",it.total!=null?money(it.total):""].filter(Boolean).join(" · ");
+                txt.append(strong);
+                if(det) txt.append(element("small",det));
+                const rm=element("button","Quitar del desglose"); rm.type="button";
+                rm.onclick=()=>{ multiItems.splice(idx,1); dirty=true; renderMultiPanel(); };
+                li.append(txt,rm);
+                multiList.append(li);
+            });
+        }
+        if(tplSelect && tplAddBtn && typeof tplSelect.replaceChildren==="function"){
+            const validTpls=plantillasList.filter(t=>t && t.id && t.nombre && t.composicion);
+            if(validTpls.length){
+                tplSelect.replaceChildren(new Option("Elegí una plantilla para sumar…",""),...validTpls.map(t=>new Option(t.nombre,t.id)));
+                tplSelect.disabled=false;
+                tplAddBtn.disabled=false;
+            }else{
+                tplSelect.replaceChildren(new Option("Sin plantillas guardadas",""));
+                tplSelect.disabled=true;
+                tplAddBtn.disabled=true;
+            }
+            tplAddBtn.onclick=()=>{
+                const tpl=validTpls.find(t=>t.id===tplSelect.value);
+                if(!tpl) return;
+                const c=tpl.composicion||{};
+                const existingLines=lines();
+                const currentTitle=String($("#pedido").value||"").trim();
+                const hadContent=existingLines.length>0 || Boolean(currentTitle);
+                if(!hadContent){
+                    $("#pedido").value=tpl.nombre;
+                    if(c.porciones) $("#porciones").value=c.porciones;
+                    if(c.tamano) $("#tamano").value=c.tamano;
+                    if(c.decoracion) $("#decoracion").value=c.decoracion;
+                    if(c.factor) $("#multiplicador").value=c.factor;
+                    if(c.trabajo!=null) $("#mano-obra").value=c.trabajo;
+                    multiItems=[{pedido:tpl.nombre,porciones:Number(c.porciones)||0,tamano:c.tamano||"",decoracion:c.decoracion||"",total:null}];
+                }else{
+                    if(!multiItems.length){
+                        multiItems.push({
+                            pedido:currentTitle||"Producto 1",
+                            porciones:Math.max(0,Math.round(Number($("#porciones").value)||0)),
+                            tamano:String($("#tamano").value||"").trim(),
+                            decoracion:String($("#decoracion").value||"").trim(),
+                            total:null
+                        });
+                    }
+                    multiItems.push({
+                        pedido:tpl.nombre,
+                        porciones:Math.max(0,Math.round(Number(c.porciones)||0)),
+                        tamano:String(c.tamano||"").trim(),
+                        decoracion:String(c.decoracion||"").trim(),
+                        total:null
+                    });
+                    const nombres=multiItems.map(x=>x.pedido);
+                    $("#pedido").value=(nombres.length<=3?nombres.join(" + "):nombres.slice(0,2).join(" + ")+" + "+(nombres.length-2)+" más").slice(0,200);
+                    const prevPorc=Math.max(0,Number($("#porciones").value)||0);
+                    const addPorc=Math.max(0,Number(c.porciones)||0);
+                    if(addPorc>0) $("#porciones").value=String(prevPorc+addPorc);
+                    const prevMO=Number($("#mano-obra").value)||0;
+                    const addMO=Number(c.trabajo)||0;
+                    if(addMO>0) $("#mano-obra").value=String(Math.round((prevMO+addMO)*100)/100);
+                    if(c.tamano){
+                        const curTam=String($("#tamano").value||"").trim();
+                        $("#tamano").value=curTam?curTam+" + "+c.tamano:c.tamano;
+                    }
+                    if(c.decoracion){
+                        const curDec=String($("#decoracion").value||"").trim();
+                        $("#decoracion").value=curDec?curDec+" · "+c.decoracion:c.decoracion;
+                    }
+                }
+                for(const l of c.lineas||[]){
+                    if(l.tipo!=="receta" && l.tipo!=="material") continue;
+                    const cat=l.tipo==="receta"?recipes:materials;
+                    const item=cat.find(x=>x.id===l.id);
+                    const peso=l.tipo==="receta"?(Number(l.peso_lote_g)||pesoReceta(item)):0;
+                    const perGram=l.tipo==="receta" && (l.unidad==="g" || peso>0);
+                    addOrMergeLine[l.tipo](l.id,l.nombre||item?.nombre||"Componente",l.cantidad,{perGram,peso});
+                }
+                tplSelect.value="";
+                dirty=true;
+                renderMultiPanel();
+                schedule();
+            };
+        }
+        if(multiClear) multiClear.onclick=()=>{ multiItems=[]; dirty=true; renderMultiPanel(); };
+        renderMultiPanel();
         form.oninput=({target})=>{
             if(target.type==="search" || target.id?.startsWith("sel-")) return;
             dirty=true;
@@ -214,6 +340,9 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
                 if(manualPrice!==null){
                     check(await db.rpc("ajustar_precio_presupuesto_dc",{origen:id,nuevo_total:manualPrice}));
                 }
+                if(multiItems.length>=2 || hadInitialMulti){
+                    check(await db.rpc("guardar_items_multiples_dc",{origen:id,items:multiItems.length>=2?multiItems:[]}));
+                }
                 dirty=false;
                 location.assign("vista-previa.html?id="+encodeURIComponent(id));
             } catch(error){
@@ -234,7 +363,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
     async function listing(){
         const rows=[];
         for(let offset=0;;offset+=250){
-            const batch=check(await db.from("cotizaciones_vigentes").select("id,creado_en,propuesta").order("creado_en",{ascending:false}).order("id").range(offset,offset+249));
+            const batch=check(await db.from("cotizaciones_vigentes").select("id,cliente_id,creado_en,propuesta").order("creado_en",{ascending:false}).order("id").range(offset,offset+249));
             rows.push(...batch);
             if(batch.length<250) break;
         }
@@ -243,24 +372,148 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
         const dmy=d=>d?String(d).slice(0,10).split("-").reverse().join("/"):"Sin fecha";
         const estadoClase=e=>"badge-estado estado-"+norm(e||"borrador").replace(/[^a-z]+/g,"-");
+        const canUnify=row=>["Borrador","Pendiente","Aprobado"].includes(row?.propuesta?.estado) && !row?.propuesta?.eliminado;
+        const clientKey=row=>row?.cliente_id ? "id:"+row.cliente_id : "nombre:"+String(row?.propuesta?.cliente||"").trim().toLowerCase();
+        const selectedIds=new Set();
+        let uniOp=crypto.randomUUID(), uniBusy=false;
+        const selectedRows=()=>rows.filter(r=>selectedIds.has(r.id));
+        const selectedClientKey=()=>{ const first=selectedRows()[0]; return first?clientKey(first):null; };
+
+        const bar=$("#barra-unificar"), barSummary=$("#unificar-resumen"), barHelp=$("#unificar-ayuda"), btnOpenUni=$("#btn-abrir-unificar"), btnClearUni=$("#btn-limpiar-unificar");
+        const modalUni=$("#modal-unificar");
+        function updateUnifyBar(){
+            if(!bar) return;
+            const sel=selectedRows();
+            bar.hidden=!sel.length;
+            if(!sel.length) return;
+            const total=sel.reduce((s,r)=>s+Math.round(Number(r.propuesta?.total||0)*100),0)/100;
+            const cli=sel[0].propuesta?.cliente||"Cliente";
+            if(barSummary) barSummary.textContent=sel.length+" presupuesto"+(sel.length===1?"":"s")+" de "+cli+" · Total "+money(total);
+            if(barHelp) barHelp.textContent=sel.length<2
+                ? "Elegí al menos 1 presupuesto más de "+cli+" para unificarlos en un solo pedido."
+                : "Listo para combinar en 1 pedido único con control unificado de cobros.";
+            if(btnOpenUni) btnOpenUni.disabled=sel.length<2;
+        }
+        if(btnClearUni) btnClearUni.onclick=()=>{ selectedIds.clear(); updateUnifyBar(); render(); };
+        if(btnOpenUni && modalUni && typeof modalUni.showModal==="function"){
+            const formUni=$("#form-unificar"), listUni=$("#uni-lista"), errUni=$("#uni-error"), stageBox=$("#uni-etapa-box");
+            const syncMode=()=>{
+                const mode=formUni?.querySelector('input[name="uni-modo"]:checked')?.value||"aprobar";
+                if(stageBox) stageBox.hidden=mode!=="aprobar";
+            };
+            for(const r of formUni?.querySelectorAll('input[name="uni-modo"]')||[]) r.onchange=syncMode;
+            if($("#uni-cancelar")) $("#uni-cancelar").onclick=()=>modalUni.close();
+            btnOpenUni.onclick=()=>{
+                const sel=selectedRows();
+                if(sel.length<2) return;
+                uniOp=crypto.randomUUID();
+                const items=[];
+                let totalCents=0, fechaMin="", hayAprobado=false;
+                for(const r of sel){
+                    const p=r.propuesta||{};
+                    if(p.estado==="Aprobado") hayAprobado=true;
+                    totalCents+=Math.round(Number(p.total||0)*100);
+                    if(p.entrega && (!fechaMin || p.entrega<fechaMin)) fechaMin=p.entrega;
+                    if(Array.isArray(p.items_multiples) && p.items_multiples.length>=2){
+                        for(const it of p.items_multiples) items.push(it);
+                    }else{
+                        items.push({pedido:p.pedido||"Producto",estado:p.estado,entrega:p.entrega,total:Number(p.total)||0});
+                    }
+                }
+                const nombres=items.map(it=>String(it.pedido||"").trim()).filter(Boolean);
+                const tituloSug=(nombres.length<=3?nombres.join(" + "):nombres.slice(0,2).join(" + ")+" + "+(nombres.length-2)+" más").slice(0,180);
+                if($("#uni-cliente")) $("#uni-cliente").textContent="Cliente: "+(sel[0].propuesta?.cliente||"")+" · "+sel.length+" presupuestos seleccionados ("+items.length+" productos)";
+                if(listUni){
+                    listUni.replaceChildren();
+                    for(const r of sel){
+                        const p=r.propuesta||{};
+                        const li=document.createElement("li");
+                        const left=document.createElement("span");
+                        left.append(element("strong",p.pedido||"Sin título"),element("small",[p.estado,dmy(p.entrega)].join(" · ")));
+                        li.append(left,element("strong",money(Number(p.total)||0)));
+                        listUni.append(li);
+                    }
+                }
+                if($("#uni-pedido")) $("#uni-pedido").value=tituloSug;
+                if($("#uni-fecha")){
+                    $("#uni-fecha").value=fechaMin||"";
+                    $("#uni-fecha").dispatchEvent(new Event("change",{bubbles:true}));
+                }
+                const totalSug=totalCents/100;
+                if($("#uni-precio")) $("#uni-precio").value=totalSug.toFixed(2);
+                if($("#uni-precio-nota")) $("#uni-precio-nota").textContent="Suma original: "+money(totalSug)+" (podés redondear o aplicar precio combo).";
+                const radioAprobar=formUni?.querySelector('input[name="uni-modo"][value="aprobar"]');
+                const radioBorrador=formUni?.querySelector('input[name="uni-modo"][value="borrador"]');
+                if(radioAprobar && radioBorrador){
+                    radioAprobar.checked=hayAprobado || true;
+                    radioBorrador.checked=!radioAprobar.checked;
+                }
+                if(errUni) errUni.textContent="";
+                syncMode();
+                modalUni.showModal();
+            };
+            if(formUni) formUni.onsubmit=async e=>{
+                e.preventDefault();
+                if(uniBusy) return;
+                const sel=selectedRows();
+                if(sel.length<2){ if(errUni) errUni.textContent="Elegí al menos 2 presupuestos."; return; }
+                const precioVal=Number(String($("#uni-precio").value).replace(",","."));
+                if(!Number.isFinite(precioVal)||precioVal<0||Math.round(precioVal*100)/100!==precioVal){
+                    if(errUni) errUni.textContent="Ingresá un precio final válido (hasta dos decimales).";
+                    return;
+                }
+                const aprobar=(formUni.querySelector('input[name="uni-modo"]:checked')?.value||"aprobar")==="aprobar";
+                uniBusy=true;
+                if($("#uni-confirmar")) $("#uni-confirmar").disabled=true;
+                if(errUni) errUni.textContent="Unificando presupuestos…";
+                try{
+                    const res=check(await db.rpc("unificar_presupuestos_dc",{
+                        operacion_id:uniOp,
+                        origenes:sel.map(r=>r.id),
+                        pedido:$("#uni-pedido").value.trim(),
+                        entrega:$("#uni-fecha").value,
+                        precio_final:precioVal,
+                        aprobar,
+                        etapa_inicial:aprobar?($("#uni-etapa")?.value||"Confirmado"):null,
+                        duracion_minutos:null
+                    }));
+                    modalUni.close();
+                    location.assign("vista-previa.html?id="+encodeURIComponent(res.id));
+                }catch(error){
+                    uniBusy=false;
+                    if($("#uni-confirmar")) $("#uni-confirmar").disabled=false;
+                    if(errUni) errUni.textContent=error.message;
+                }
+            };
+        }
+
         function render(){
           const search=norm($("#busqueda").value.trim()), state=$("#filtro").value;
-          const results=rows.filter(({id,propuesta:p})=>(state==="Todos" || p.estado===state) && norm([id,p.cliente,p.pedido,p.tamano,p.decoracion].join(" ")).includes(search));
+          const activeRows=rows.filter(({propuesta:p})=>p.estado!=="Unificado");
+          const results=rows.filter(({id,propuesta:p})=>{
+            if(state==="Todos" && p.estado==="Unificado") return false;
+            if(state!=="Todos" && p.estado!==state) return false;
+            return norm([id,p.cliente,p.pedido,p.tamano,p.decoracion].join(" ")).includes(search);
+          });
           if($("#orden").value==="antiguo") results.reverse();
           if($("#orden").value==="cliente") results.sort((a,b)=>a.propuesta.cliente.localeCompare(b.propuesta.cliente,"es"));
           if($("#orden").value==="precio") results.sort((a,b)=>b.propuesta.total-a.propuesta.total);
           const totalPages=Math.max(1,Math.ceil(results.length/pageSize));
           if(page>=totalPages) page=totalPages-1;
-          $("#cantidad").textContent=results.length+" de "+rows.length+" presupuestos";
+          $("#cantidad").textContent=state==="Unificado"
+            ? results.length+" presupuesto"+(results.length===1?"":"s")+" unificado"+(results.length===1?"":"s")
+            : results.length+" de "+activeRows.length+" presupuestos";
           if($("#pagina-info")) $("#pagina-info").textContent=results.length ? "Página "+(page+1)+" de "+totalPages : "";
           $("#anterior").disabled=page===0;
           $("#siguiente").disabled=(page+1)*pageSize>=results.length;
           status.replaceChildren();
           if(!results.length){
             const empty=element("div",""); empty.className="vacio-pres";
-            empty.append(element("h2","No hay presupuestos con ese filtro"),element("p","Probá cambiar la búsqueda o creá un nuevo presupuesto desde cero o desde una plantilla."));
-            const cta=element("a","+ Nuevo presupuesto"); cta.href="nuevo-presupuesto.html"; cta.className="btn-nuevo";
-            empty.append(cta);
+            empty.append(element("h2",state==="Unificado"?"Todavía no hay presupuestos unificados":"No hay presupuestos con ese filtro"),element("p",state==="Unificado"?"Cuando unifiques 2 o más presupuestos del mismo cliente, los originales aparecerán acá como respaldo.":"Probá cambiar la búsqueda o creá un nuevo presupuesto desde cero o desde una plantilla."));
+            if(state!=="Unificado"){
+              const cta=element("a","+ Nuevo presupuesto"); cta.href="nuevo-presupuesto.html"; cta.className="btn-nuevo";
+              empty.append(cta);
+            }
             status.append(empty);
             return;
           }
@@ -268,18 +521,51 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
           const table=element("table",""); table.className="tabla-pres";
           const thead=document.createElement("thead");
           const hrow=thead.insertRow();
-          for(const [label,cls] of [["Pedido / Cliente",""],["Entrega / Detalles",""],["Estado",""],["Total comercial","der"],["Acciones","der"]]){
+          const showChecks=state!=="Unificado";
+          const cols=showChecks
+            ? [["","col-sel"],["Pedido / Cliente",""],["Entrega / Detalles",""],["Estado",""],["Total comercial","der"],["Acciones","der"]]
+            : [["Pedido / Cliente",""],["Entrega / Detalles",""],["Estado",""],["Total comercial","der"],["Acciones","der"]];
+          for(const [label,cls] of cols){
             const th=element("th",label); th.scope="col"; if(cls) th.className=cls;
             hrow.append(th);
           }
           const tbody=document.createElement("tbody");
-          for(const {id,propuesta:p} of results.slice(page*pageSize,(page+1)*pageSize)){
+          const lockedKey=selectedClientKey();
+          for(const row of results.slice(page*pageSize,(page+1)*pageSize)){
+            const {id,propuesta:p}=row;
             const tr=tbody.insertRow();
+            if(selectedIds.has(id)) tr.className="fila-seleccionada";
+            if(showChecks){
+              const tdSel=tr.insertCell(); tdSel.className="col-sel";
+              if(canUnify(row)){
+                const chk=document.createElement("input");
+                chk.type="checkbox";
+                chk.checked=selectedIds.has(id);
+                const otherClient=Boolean(lockedKey && clientKey(row)!==lockedKey);
+                chk.disabled=otherClient;
+                chk.title=otherClient?"Solo podés unificar presupuestos del mismo cliente":"Seleccionar para unificar";
+                chk.setAttribute?.("aria-label","Seleccionar "+(p.pedido||"presupuesto")+" de "+(p.cliente||""));
+                chk.onchange=()=>{
+                  if(chk.checked) selectedIds.add(id); else selectedIds.delete(id);
+                  updateUnifyBar();
+                  render();
+                };
+                tdSel.append(chk);
+              }
+            }
             const tdMain=tr.insertCell();
             const h2=element("h2",p.pedido||"Sin título"); h2.className="pres-pedido";
+            const multiCount=Array.isArray(p.items_multiples)&&p.items_multiples.length>=2?p.items_multiples.length:0;
+            if(multiCount){
+              const combo=element("span","Combo · "+multiCount+" productos"); combo.className="badge-combo";
+              h2.append(combo);
+            }
             const cli=element("div",p.cliente||"Sin cliente"); cli.className="pres-cliente";
             const itemsCount=Array.isArray(p.lineas)?p.lineas.length:0;
-            const meta=element("div","#"+id.slice(0,8).toUpperCase()+(itemsCount?" · "+itemsCount+" ítem"+(itemsCount===1?"":"s"):"")); meta.className="pres-meta";
+            const metaText=p.estado==="Unificado"&&p.unificado_en_titulo
+              ? "#"+id.slice(0,8).toUpperCase()+" · Unificado en «"+p.unificado_en_titulo+"»"
+              : "#"+id.slice(0,8).toUpperCase()+(itemsCount?" · "+itemsCount+" ítem"+(itemsCount===1?"":"s"):"");
+            const meta=element("div",metaText); meta.className="pres-meta";
             tdMain.append(h2,cli,meta);
 
             const tdDeliv=tr.insertCell();
@@ -300,24 +586,30 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
 
             const tdOps=tr.insertCell(); tdOps.className="der";
             const ops=element("div",""); ops.className="pres-acciones";
-            const open=element("a","Abrir"); open.className="btn-abrir"; open.href="vista-previa.html?id="+encodeURIComponent(id);
+            if(p.estado==="Unificado" && p.unificado_en){
+              const goUni=element("a","Ver unificado →"); goUni.className="btn-abrir"; goUni.href="vista-previa.html?id="+encodeURIComponent(p.unificado_en);
+              ops.append(goUni);
+            }
+            const open=element("a","Abrir"); open.className=p.estado==="Unificado"?"btn-editar":"btn-abrir"; open.href="vista-previa.html?id="+encodeURIComponent(id);
             ops.append(open);
             if(p.estado==="Borrador"){
               const edit=element("a","Editar"); edit.className="btn-editar"; edit.href="nuevo-presupuesto.html?editar="+encodeURIComponent(id);
               ops.append(edit);
             }
-            const dup=element("button","Duplicar"); dup.type="button"; dup.className="btn-dup"; dup.title="Duplicar como borrador";
-            const dupKey=crypto.randomUUID();
-            dup.onclick=async()=>{
-              dup.disabled=true; dup.textContent="…";
-              try{
-                const newId=check(await db.rpc("duplicar_cotizacion",{origen:id,operacion_id:dupKey}));
-                location.assign("nuevo-presupuesto.html?editar="+encodeURIComponent(newId));
-              }catch{
-                dup.disabled=false; dup.textContent="Duplicar";
-              }
-            };
-            ops.append(dup);
+            if(p.estado!=="Unificado"){
+              const dup=element("button","Duplicar"); dup.type="button"; dup.className="btn-dup"; dup.title="Duplicar como borrador";
+              const dupKey=crypto.randomUUID();
+              dup.onclick=async()=>{
+                dup.disabled=true; dup.textContent="…";
+                try{
+                  const newId=check(await db.rpc("duplicar_cotizacion",{origen:id,operacion_id:dupKey}));
+                  location.assign("nuevo-presupuesto.html?editar="+encodeURIComponent(newId));
+                }catch{
+                  dup.disabled=false; dup.textContent="Duplicar";
+                }
+              };
+              ops.append(dup);
+            }
             tdOps.append(ops);
           }
           table.append(thead,tbody);
@@ -327,6 +619,7 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         for(const id of ["#busqueda","#filtro","#orden"]) $(id).oninput=()=>{page=0;render();};
         $("#anterior").onclick=()=>{page--;render();};
         $("#siguiente").onclick=()=>{page++;render();};
+        updateUnifyBar();
         render();
     }
 
@@ -386,7 +679,17 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         if(p.estado==="Borrador"){
             const edit=element("a","Editar borrador");edit.href="nuevo-presupuesto.html?editar="+id;actions.append(edit);
         }
+        if(p.estado==="Unificado" && p.unificado_en){
+            const banner=element("aside",""); banner.className="aviso-unificado";
+            banner.append(element("span","Este presupuesto fue unificado en «"+(p.unificado_en_titulo||"un pedido múltiple")+"»."));
+            const go=element("a","Abrir pedido unificado →"); go.href="vista-previa.html?id="+encodeURIComponent(p.unificado_en);
+            banner.append(go);
+            if(typeof $("#propuesta").before==="function") $("#propuesta").before(banner); else actions.append(banner);
+        }
         if(p.estado==="Aprobado"){
+            const goPed=element("a","Ver en Pedidos"); goPed.href="pedidos.html"; goPed.className="btn btn-sm btn-outline-secondary";
+            const goPag=element("a","Registrar cobro"); goPag.href="pagos.html?pedido="+encodeURIComponent(id); goPag.className="btn btn-sm btn-outline-primary";
+            actions.append(goPed,goPag);
             const cancelBtn=element("button","Eliminar pedido");cancelBtn.type="button";
             cancelBtn.onclick=async()=>{
                 if(!confirm("¿Eliminar este pedido? Dejará de aparecer en Pedidos, Calendario, Resumen e Inicio."))return;
@@ -410,16 +713,33 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
         };
         const validity=p.vence_en?"Vigencia hasta "+new Date(p.vence_en).toLocaleString("es-AR"):"Validez: 48 horas desde el envío";
         const dmy=d=>d?String(d).split("-").reverse().join("/"):"";
-        const info=["Para "+p.cliente,"Entrega: "+dmy(p.entrega),p.porciones+" porciones",p.tamano,p.decoracion,validity].filter(Boolean);
+        const multiItems=Array.isArray(p.items_multiples) && p.items_multiples.length>=2 ? p.items_multiples : [];
+        const info=["Para "+p.cliente,"Entrega: "+dmy(p.entrega),p.porciones+" porciones",multiItems.length?null:p.tamano,multiItems.length?null:p.decoracion,validity].filter(Boolean);
         $(".titulo-torta").textContent=p.pedido; $(".precio").textContent=money(p.total);
         info.forEach(line=>$("#detalle-publico").append(element("p",line)));
+        const multiLines=[];
+        if(multiItems.length){
+            const ul=element("ul",""); ul.className="detalle-multiples";
+            for(const it of multiItems){
+                const det=[it.porciones?it.porciones+" porciones":"",it.tamano||"",it.decoracion||""].filter(Boolean).join(" · ");
+                const li=element("li","");
+                const left=element("div","");
+                left.append(element("span",it.pedido||"Producto"));
+                if(det) left.append(element("small",det));
+                li.append(left);
+                if(Number.isFinite(Number(it.total)) && it.total!==null) li.append(element("strong",money(Number(it.total))));
+                ul.append(li);
+                multiLines.push("• "+(it.pedido||"Producto")+(det?" ("+det+")":"")+(Number.isFinite(Number(it.total))&&it.total!==null?" — "+money(Number(it.total)):""));
+            }
+            $("#detalle-publico").append(ul);
+        }
         $("#propuesta").hidden=false;
         const button=$("#descargar");button.disabled=false;
         button.onclick=()=>{
             const canvas=document.createElement("canvas");canvas.width=900;
             const ctx=canvas.getContext("2d");ctx.font="28px sans-serif";
             const rows=[];
-            for(const paragraph of ["Dulce Control",p.pedido,...info,"Precio final: "+money(p.total)]){
+            for(const paragraph of ["Dulce Control",p.pedido,...info,...(multiLines.length?["Detalle incluido:",...multiLines]:[]),"Precio final: "+money(p.total)]){
                 let line="";
                 for(const char of paragraph){
                     if(ctx.measureText(line+char).width>790 || char==="\n"){rows.push(line);line="";}

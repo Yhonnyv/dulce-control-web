@@ -207,6 +207,20 @@
 .campo-cantidad input { width: 6.5rem; min-width: 0; }
 .unidad-tag { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; background: var(--rosado); color: var(--bordo); font-size: .75rem; font-weight: 700; }
 
+.bloque-sumar-plantilla { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--borde); }
+.sumar-plantilla-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.sumar-plantilla-cab strong { display: block; font-size: .92rem; color: var(--texto); }
+.sumar-plantilla-cab small { display: block; font-size: .76rem; color: var(--gris); margin-top: 2px; }
+.sumar-plantilla-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 260px; justify-content: flex-end; }
+.sumar-plantilla-ctrl select { flex: 1 1 180px; min-height: 40px; }
+.panel-productos-multi { margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); }
+.panel-productos-titulo { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; font-size: .8rem; font-weight: 600; color: var(--bordo); }
+.btn-link-suave { border: 0; background: none; color: var(--gris); font-size: .75rem; cursor: pointer; text-decoration: underline; padding: 0; }
+.lista-productos-multi { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.lista-productos-multi li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: var(--blanco); border: 1px solid var(--borde); font-size: .84rem; }
+.lista-productos-multi li small { color: var(--gris); margin-left: 6px; }
+.lista-productos-multi li button { border: 0; background: none; color: var(--bordo); font-size: .78rem; font-weight: 600; cursor: pointer; }
+
 @media (max-width: 767.98px) {
     .dc.nuevo-presupuesto .table-responsive {
         overflow-x: visible;

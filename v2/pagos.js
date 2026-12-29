@@ -1,5 +1,5 @@
 ﻿document.addEventListener('dulce:sesion',async({detail:db})=>{
- const {cuentas,resumen,pesos,nuevoPago}=await import('./cobros.js');
+ const [{cuentas,resumen,pesos,nuevoPago},{extraerItemsMultiples}]=await Promise.all([import('./cobros.js'),import('./multiples.js')]);
  const $=id=>document.getElementById(id),pick=$('orden'),form=$('cobro'),status=$('mensaje');
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date());
  $('fecha').max=$('fecha').value=today;
@@ -13,7 +13,11 @@
   const estadoLabel=p?.eliminado
    ?(p.sena_devuelta===false?'Eliminado · Seña retenida (contabilizada)':p.sena_devuelta===true?'Eliminado · Seña devuelta (anulada)':'Eliminado')
    :p?.etapa;
-  $('detalle').textContent=p?[p.pedido,estadoLabel,'Total '+pesos(Math.round(p.total*100)),'Cobrado '+pesos(p.cobrado),p.etapa==='Cancelado'?(p.sena_devuelta===false?'La seña retenida suma en Cobros registrados y no genera deuda pendiente.':'Revisá los cobros si corresponde devolver dinero.'):'Resta '+pesos(p.resta)].join(' · '):'Agregá un pedido en Pedidos y producción.';
+  const itemsMulti=p?extraerItemsMultiples(p):[];
+  const multiTxt=itemsMulti.length>=2
+   ?'Incluye ('+itemsMulti.length+'): '+itemsMulti.map(it=>it.pedido+(it.total!=null?' ('+pesos(Math.round(it.total*100))+')':'')).join(' + ')
+   :'';
+  $('detalle').textContent=p?[p.pedido,estadoLabel,'Total '+pesos(Math.round(p.total*100)),'Cobrado '+pesos(p.cobrado),p.etapa==='Cancelado'?(p.sena_devuelta===false?'La seña retenida suma en Cobros registrados y no genera deuda pendiente.':'Revisá los cobros si corresponde devolver dinero.'):'Resta '+pesos(p.resta),multiTxt].filter(Boolean).join(' · '):'Agregá un pedido en Pedidos y producción.';
   if(!p)return;
   $('importe').value='';$('importe').max=(p.resta/100).toFixed(2);
   $('tipo').value=p.cobrado?'Abono':'Seña';

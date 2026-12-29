@@ -184,3 +184,64 @@ body {
     background-color: var(--Dulce-Control-Rosado);
     color: var(--Dulce-Control-Bordo);
 }
+
+.aviso-unificado {
+    margin: 12px 0 16px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid #8c3b4e;
+    background: #faf0f3;
+    color: #57253a;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.aviso-unificado a {
+    padding: 7px 14px;
+    border-radius: 9px;
+    background: #8c3b4e;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 13.5px;
+}
+
+.detalle-multiples {
+    list-style: none;
+    padding: 12px 16px;
+    margin: 14px 0;
+    border-radius: 12px;
+    border: 1px solid var(--Dulce-Control-Borde);
+    background: #faf6f7;
+    display: grid;
+    gap: 8px;
+}
+
+.detalle-multiples li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--Dulce-Control-Borde);
+    font-size: 14px;
+}
+
+.detalle-multiples li:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.detalle-multiples small {
+    display: block;
+    color: var(--Dulce-Control-Gris);
+    font-size: 12px;
+}
+
+.detalle-multiples strong {
+    white-space: nowrap;
+    color: var(--Dulce-Control-Bordo);
+}

@@ -1,9 +1,9 @@
 ﻿export async function leer(db){
  const rows=[];
  for(let start=0;;start+=250){
-  const {data,error}=await db.from("cotizaciones_vigentes").select("id,propuesta").order("id").range(start,start+249);
+  const {data,error}=await db.from("cotizaciones_vigentes").select("id,cliente_id,propuesta").order("id").range(start,start+249);
   if(error)throw error;
-  for(const {id,propuesta} of data)rows.push({...propuesta,id});
+  for(const {id,cliente_id,propuesta} of data)rows.push(cliente_id?{...propuesta,id,cliente_id}:{...propuesta,id});
   if(data.length<250)return rows.sort((a,b)=>(a.entrega||'').localeCompare(b.entrega||''));
  }
 }

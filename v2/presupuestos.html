@@ -8,10 +8,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="estilos-base.css">
     <link rel="stylesheet" href="interfaz.css?v=fecha1">
-    <link rel="stylesheet" href="1.css?v=studio1">
+    <link rel="stylesheet" href="1.css?v=multi1">
     <script defer src="../config.js"></script>
     <script defer src="../supabase.js"></script>
-    <script defer src="cotizaciones.js?v=studio1"></script>
+    <script defer src="cotizaciones.js?v=multi1"></script>
     <script defer src="interfaz.js?v=mod2"></script>
     <script defer src="acceso.js"></script>
 </head>
@@ -38,13 +38,24 @@
                 </label>
                 <label class="campo-sel">
                     <span class="visually-hidden">Estado</span>
-                    <select id="filtro" aria-label="Estado"><option value="Todos">Todos los estados</option><option>Borrador</option><option>Pendiente</option><option>Aprobado</option><option>Rechazado</option><option>Vencido</option></select>
+                    <select id="filtro" aria-label="Estado"><option value="Todos">Todos los estados</option><option>Borrador</option><option>Pendiente</option><option>Aprobado</option><option>Rechazado</option><option>Vencido</option><option value="Unificado">Unificados</option></select>
                 </label>
                 <label class="campo-sel">
                     <span class="visually-hidden">Orden</span>
                     <select id="orden" aria-label="Orden"><option value="reciente">Más recientes</option><option value="antiguo">Más antiguos</option><option value="precio">Mayor precio</option><option value="cliente">Cliente A–Z</option></select>
                 </label>
                 <p id="cantidad" class="conteo-pres" role="status"></p>
+            </section>
+
+            <section id="barra-unificar" class="barra-unificar" hidden aria-live="polite">
+                <div class="barra-unificar-info">
+                    <strong id="unificar-resumen"></strong>
+                    <small id="unificar-ayuda">Elegí 2 o más presupuestos del mismo cliente para combinarlos en uno solo.</small>
+                </div>
+                <div class="barra-unificar-ops">
+                    <button type="button" id="btn-limpiar-unificar" class="btn-limpiar">Limpiar</button>
+                    <button type="button" id="btn-abrir-unificar" class="btn-unificar" disabled>Unificar en un solo pedido</button>
+                </div>
             </section>
 
             <section id="listado" class="listado-pres" aria-label="Listado de presupuestos"></section>
@@ -54,6 +65,47 @@
                 <span id="pagina-info" class="pagina-info"></span>
                 <button type="button" id="siguiente">Siguiente →</button>
             </nav>
+
+            <dialog id="modal-unificar" class="modal-unificar" aria-labelledby="uni-titulo">
+                <h2 id="uni-titulo">Unificar presupuestos</h2>
+                <p id="uni-cliente" class="uni-sub"></p>
+                <ul id="uni-lista" class="uni-lista"></ul>
+                <form id="form-unificar" class="uni-form">
+                    <label>Nombre del pedido unificado
+                        <input id="uni-pedido" required maxlength="200" placeholder="Ej. Torta chica + Torta Oreo">
+                    </label>
+                    <div class="uni-grid">
+                        <label>Fecha de entrega
+                            <input id="uni-fecha" type="date" required>
+                        </label>
+                        <label>Precio final (ARS)
+                            <input id="uni-precio" type="number" min="0" step=".01" required>
+                            <small id="uni-precio-nota"></small>
+                        </label>
+                    </div>
+                    <fieldset class="uni-destino">
+                        <legend>¿Cómo querés guardarlo?</legend>
+                        <label class="uni-opcion"><input type="radio" name="uni-modo" value="aprobar" checked> <span><strong>Confirmar como pedido único</strong><small>Queda aprobado y listo en Pedidos y producción + Pagos y señas.</small></span></label>
+                        <label class="uni-opcion"><input type="radio" name="uni-modo" value="borrador"> <span><strong>Guardar como presupuesto en borrador</strong><small>Ideal para enviarle una sola propuesta detallada al cliente antes de confirmar.</small></span></label>
+                    </fieldset>
+                    <label id="uni-etapa-box">Etapa inicial en Pedidos y producción
+                        <select id="uni-etapa">
+                            <option value="Confirmado">Confirmado</option>
+                            <option value="Pendiente de seña">Pendiente de seña</option>
+                            <option value="Por preparar">Por preparar</option>
+                            <option value="En producción">En producción</option>
+                            <option value="En decoración">En decoración</option>
+                            <option value="Listo para entregar">Listo para entregar</option>
+                        </select>
+                    </label>
+                    <p class="uni-aviso">Los presupuestos originales pasarán al estado <strong>Unificado</strong> (ocultos en el listado principal) para no duplicar ventas, lista de compras ni cobros. Si alguno ya tenía seña o abonos, se transfieren automáticamente.</p>
+                    <p id="uni-error" class="uni-error" role="status"></p>
+                    <div class="uni-pie">
+                        <button type="button" id="uni-cancelar" class="btn-limpiar">Cancelar</button>
+                        <button type="submit" id="uni-confirmar" class="btn-unificar">Confirmar unificación</button>
+                    </div>
+                </form>
+            </dialog>
         </main>
     </div>
 </body>

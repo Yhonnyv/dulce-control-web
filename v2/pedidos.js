@@ -1,7 +1,7 @@
 ﻿document.addEventListener('dulce:sesion',async({detail:db})=>{
  const $=id=>document.getElementById(id);
  const msg=$('mensaje'),board=$('tablero'),table=$('tabla'),picker=$('aprobados');
- const [{leer},{etapas,duraciones,formatearDuracion,cargaTotalMinutos,tiempoRestantePapelera,obtenerPapelera,estados,separar,guardar,guardarDuracion,eliminarPedido,restaurarPedido,purgarPapelera}]=await Promise.all([import('./resumen.js'),import('./produccion.js')]);
+ const [{leer},{etapas,duraciones,formatearDuracion,cargaTotalMinutos,tiempoRestantePapelera,obtenerPapelera,estados,separar,guardar,guardarDuracion,eliminarPedido,restaurarPedido,purgarPapelera},{extraerItemsMultiples,agruparUnificablesPorCliente,resumirUnificacion,unificarPresupuestos}]=await Promise.all([import('./resumen.js'),import('./produccion.js'),import('./multiples.js')]);
  const {balance,movimientos,pesos}=await import('./cobros.js');
  let payments=null;
  function paymentLink(parent,p){
@@ -10,7 +10,14 @@
   const {cobrado,resta}=balance(p,payments);
   a.textContent='Cobrado '+pesos(cobrado)+(p.etapa==='Cancelado'?'':resta?' · Resta '+pesos(resta):' · Saldado');
  }
- let orders=[],available=[],trash=[],busy=false,dragged=null,deleteTarget=null,deleteCobrado=0,mode=localStorage.getItem('dc2-vista')==='tabla'?'tabla':'tablero';
+ function renderMultiBadge(parent,p){
+  const items=extraerItemsMultiples(p);
+  if(items.length<2)return;
+  const wrap=add(parent,'div');wrap.className='combo-badge-wrap';
+  const badge=add(wrap,'span','Combo · '+items.length+' productos');badge.className='combo-badge';
+  const det=add(wrap,'small',items.map(it=>it.pedido).join(' · '));det.className='combo-items';
+ }
+ let orders=[],available=[],trash=[],busy=false,dragged=null,deleteTarget=null,deleteCobrado=0,uniOp=crypto.randomUUID(),uniGroups=[],mode=localStorage.getItem('dc2-vista')==='tabla'?'tabla':'tablero';
  const money=n=>n.toLocaleString('es-AR',{style:'currency',currency:'ARS'});
  const date=p=>p.entrega?p.entrega.split('-').reverse().join('/'):'Sin fecha';
  const code=p=>'PED-'+p.id.slice(0,6).toUpperCase();
@@ -67,7 +74,8 @@
    for(const h of ['Pedido','Cliente','Detalle','Entrega','Total','Duración','Pagos','Estado','Acción'])add(head,'th',h);
    for(const p of shown){
     const row=add(body,'tr');add(row,'td',code(p));link(add(row,'td'),p);
-    for(const value of [p.pedido,date(p),money(p.total)])add(row,'td',value);
+    const detTd=add(row,'td',p.pedido);renderMultiBadge(detTd,p);
+    for(const value of [date(p),money(p.total)])add(row,'td',value);
     chooseDuration(add(row,'td'),p);
     paymentLink(add(row,'td'),p);choose(add(row,'td'),p);removeButton(add(row,'td'),p);
    }
@@ -87,7 +95,7 @@
     card.ondragstart=e=>{if(busy||e.target.closest('select,a,button'))return e.preventDefault();dragged=p;e.dataTransfer.setData('text/plain',code(p));e.dataTransfer.effectAllowed='move'};
     card.ondragend=()=>{dragged=null;for(const c of board.children)c.classList.remove('destino')};
     add(add(card,'small',code(p)),'time',date(p));
-    link(card,p);add(card,'p',p.pedido);
+    link(card,p);add(card,'p',p.pedido);renderMultiBadge(card,p);
     add(add(card,'footer','Total presupuestado'),'strong',money(p.total));paymentLink(card,p);
     const controls=add(card,'div');controls.className='controles-pedido';
     choose(controls,p);
@@ -102,6 +110,13 @@
   for(const p of available)picker.add(new Option([date(p),p.cliente,p.pedido,code(p)].join(' · '),p.id));
   picker.disabled=!available.length;
   $('incorporar').disabled=!available.length||busy;
+  uniGroups=agruparUnificablesPorCliente([...orders,...available]);
+  const btnUni=$('abrir-unificar');
+  if(btnUni){
+   btnUni.disabled=!uniGroups.length||busy;
+   btnUni.textContent=uniGroups.length?'Unificar pedidos ('+uniGroups.length+')':'Unificar pedidos';
+   btnUni.title=uniGroups.length?'Combinar 2 o más pedidos del mismo cliente en uno solo':'Necesitás al menos 2 pedidos aprobados del mismo cliente';
+  }
  }
  async function change(p,next,duracion){
   if(!p||busy||p.etapa===next)return;
@@ -236,6 +251,108 @@
   const mins=Number($('duracion-inicial').value)||0;
   change(available.find(p=>p.id===picker.value),$('inicial').value,mins?mins:undefined);
  };
+
+ // Modal unificar pedidos del mismo cliente
+ for(const label of etapas)if(label!=='Cancelado')$('unip-etapa').add(new Option(label,label));
+ $('unip-etapa').value='Confirmado';
+ durationOptions($('unip-duracion'),0);
+ $('unip-cancelar').onclick=()=>$('modal-unificar-pedidos').close();
+ function syncUnipSummary(){
+  const grp=uniGroups.find(g=>g.key===$('unip-cliente').value);
+  const checkedIds=new Set(Array.from($('unip-lista').querySelectorAll('input[type="checkbox"]:checked'),el=>el.value));
+  const sel=(grp?.items||[]).filter(it=>checkedIds.has(it.id));
+  $('unip-error').textContent='';
+  if(sel.length<2){
+   $('unip-campos').hidden=true;
+   $('unip-cobros').hidden=true;
+   $('unip-confirmar').disabled=true;
+   return;
+  }
+  const summary=resumirUnificacion(sel,payments||[]);
+  $('unip-campos').hidden=false;
+  $('unip-confirmar').disabled=false;
+  $('unip-pedido').value=summary.tituloSugerido;
+  $('unip-fecha').value=summary.fechaSugerida||'';
+  $('unip-fecha').dispatchEvent(new Event('change',{bubbles:true}));
+  $('unip-precio').value=summary.totalSugerido.toFixed(2);
+  $('unip-precio').min=(summary.cobradoCents/100).toFixed(2);
+  $('unip-precio-nota').textContent='Suma de los '+summary.cantidadOrigenes+' pedidos: '+money(summary.totalSugerido);
+  const durSel=summary.duracionSugerida||0;
+  if(durSel>0&&!Array.from($('unip-duracion').options).some(o=>Number(o.value)===durSel)){
+   $('unip-duracion').add(new Option(formatearDuracion(durSel),String(durSel)));
+  }
+  $('unip-duracion').value=String(durSel);
+  if(summary.cobradoCents>0){
+   $('unip-cobros').hidden=false;
+   $('unip-cobros').textContent='Ya hay '+pesos(summary.cobradoCents)+' cobrados entre estos pedidos: se transferirán automáticamente al pedido unificado.';
+  }else{
+   $('unip-cobros').hidden=true;
+  }
+ }
+ function renderUnipGroup(){
+  const grp=uniGroups.find(g=>g.key===$('unip-cliente').value);
+  const box=$('unip-lista');
+  box.replaceChildren();
+  if(!grp)return;
+  for(const p of grp.items){
+   const lbl=document.createElement('label');lbl.className='unip-item';
+   const chk=document.createElement('input');chk.type='checkbox';chk.value=p.id;chk.checked=true;
+   chk.onchange=syncUnipSummary;
+   const span=document.createElement('span');
+   const cobrado=payments?balance(p,payments).cobrado:0;
+   const title=add(span,'strong',code(p)+' · '+p.pedido);
+   title.style.display='block';
+   add(span,'small',[date(p),p.etapa||'Pendiente de incorporar',money(p.total),cobrado?'Cobrado '+pesos(cobrado):''].filter(Boolean).join(' · '));
+   lbl.append(chk,span);
+   box.append(lbl);
+  }
+  syncUnipSummary();
+ }
+ $('unip-cliente').onchange=renderUnipGroup;
+ $('abrir-unificar').onclick=()=>{
+  if(busy||!uniGroups.length)return;
+  uniOp=crypto.randomUUID();
+  const sel=$('unip-cliente');
+  sel.replaceChildren(...uniGroups.map(g=>new Option(g.cliente+' ('+g.items.length+' pedidos)',g.key)));
+  renderUnipGroup();
+  $('modal-unificar-pedidos').showModal();
+ };
+ $('form-unificar-pedidos').onsubmit=async e=>{
+  e.preventDefault();
+  if(busy)return;
+  const grp=uniGroups.find(g=>g.key===$('unip-cliente').value);
+  const checkedIds=Array.from($('unip-lista').querySelectorAll('input[type="checkbox"]:checked'),el=>el.value);
+  if(!grp||checkedIds.length<2){$('unip-error').textContent='Elegí al menos 2 pedidos para unificar.';return}
+  const precioVal=Number(String($('unip-precio').value).replace(',','.'));
+  if(!Number.isFinite(precioVal)||precioVal<0||Math.round(precioVal*100)/100!==precioVal){
+   $('unip-error').textContent='Ingresá un precio final válido (hasta dos decimales).';
+   return;
+  }
+  const durVal=Number($('unip-duracion').value)||null;
+  busy=true;$('unip-confirmar').disabled=true;$('unip-error').textContent='Unificando pedidos…';
+  try{
+   const res=await unificarPresupuestos(db,{
+    operacion_id:uniOp,
+    origenes:checkedIds,
+    pedido:$('unip-pedido').value,
+    entrega:$('unip-fecha').value,
+    precio_final:precioVal,
+    aprobar:true,
+    etapa_inicial:$('unip-etapa').value,
+    duracion_minutos:durVal
+   });
+   $('modal-unificar-pedidos').close();
+   busy=false;
+   await load();
+   const cobTxt=Number(res?.cobrado_transferido)>0?' · Se transfirieron '+money(Number(res.cobrado_transferido))+' en cobros.':'';
+   msg.textContent='PED-'+String(res.id).slice(0,6).toUpperCase()+' creado con '+res.cantidad_items+' productos'+cobTxt;
+  }catch(err){
+   busy=false;
+   $('unip-error').textContent=err.message;
+   $('unip-confirmar').disabled=false;
+  }
+ };
+
  $('buscar-pedido').oninput=render;$('filtrar').onchange=render;$('actualizar').onclick=load;
  for(const b of document.querySelectorAll('[data-vista]'))b.onclick=()=>{mode=b.dataset.vista;localStorage.setItem('dc2-vista',mode);render()};
  window.addEventListener('pageshow',e=>{if(e.persisted)load()});

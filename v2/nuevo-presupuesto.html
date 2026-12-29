@@ -7,10 +7,10 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="estilos-base.css">
-    <link rel="stylesheet" href="nuevo-presupuesto.css?v=mob1">
+    <link rel="stylesheet" href="nuevo-presupuesto.css?v=multi1">
     <script defer src="../config.js"></script>
     <script defer src="../supabase.js"></script>
-    <script defer src="cotizaciones.js?v=studio1"></script>
+    <script defer src="cotizaciones.js?v=multi1"></script>
     <script defer src="interfaz.js?v=mod2"></script>
 <script defer src="acceso.js"></script>
 <link rel="stylesheet" href="interfaz.css?v=fecha1"></head>
@@ -83,6 +83,25 @@
                                     </div>
                                 </div>
                             </fieldset>
+                            <div class="bloque-sumar-plantilla" id="bloque-sumar-plantilla">
+                                <div class="sumar-plantilla-cab">
+                                    <div>
+                                        <strong>¿Pedido con varias tortas o productos?</strong>
+                                        <small>Sumá una o más plantillas guardadas para acumular sus recetas, materiales y porciones en este mismo presupuesto.</small>
+                                    </div>
+                                    <div class="sumar-plantilla-ctrl">
+                                        <select class="form-control" id="sel-plantilla" aria-label="Elegir plantilla para sumar"></select>
+                                        <button type="button" id="btn-sumar-plantilla" class="boton boton-secundario">+ Sumar plantilla</button>
+                                    </div>
+                                </div>
+                                <div id="panel-productos-multi" class="panel-productos-multi" hidden>
+                                    <div class="panel-productos-titulo">
+                                        <span>Productos incluidos en este presupuesto múltiple</span>
+                                        <button type="button" id="btn-limpiar-multi" class="btn-link-suave">Quitar desglose</button>
+                                    </div>
+                                    <ul id="lista-productos-multi" class="lista-productos-multi"></ul>
+                                </div>
+                            </div>
                         </section>
                         <section class="tarjeta" aria-labelledby="titulo-recetas">
                             <div class="cabecera-tarjeta">

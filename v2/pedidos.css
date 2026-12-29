@@ -60,4 +60,22 @@ dialog.modal-eliminar h2{margin:0 0 8px}
 #tabla th,#tabla td{text-align:left;padding:12px;border-bottom:1px solid var(--line)}
 #tabla select{min-width:150px}
 #produccion [hidden]{display:none}
-@media(max-width:700px){#alta>*{width:100%}#produccion .filtros input{flex-basis:100%}.columna{min-height:32vh}}
+.btn-unificar-ped{background:var(--soft);color:var(--accent);border:1px solid var(--accent);font-weight:600}
+.btn-unificar-ped:disabled{opacity:.48;cursor:not-allowed}
+.combo-badge-wrap{margin:6px 0 2px;display:grid;gap:3px}
+.combo-badge{display:inline-flex;align-items:center;width:fit-content;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--soft);color:var(--accent)}
+.combo-items{font-size:12px;color:var(--muted);line-height:1.35}
+dialog.modal-unificar-ped{width:min(540px,calc(100vw - 24px))}
+.unip-desc{font-size:13px;margin-bottom:12px!important}
+.unip-campo{display:grid;gap:4px;font-size:13px;font-weight:500;margin-bottom:10px}
+.unip-campo input,.unip-campo select{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.unip-campo small{font-size:11.5px;color:var(--muted);font-weight:400}
+.unip-lista{display:grid;gap:8px;max-height:200px;overflow-y:auto;margin:10px 0 12px}
+.unip-item{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:11px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:13px}
+.unip-item input{margin-top:3px;accent-color:var(--accent)}
+.unip-item small{display:block;color:var(--muted);margin-top:2px;font-size:12px}
+.unip-cobros{padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--accent)!important;font-size:12.5px;font-weight:600;margin:0 0 12px!important}
+.unip-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#unip-error{color:#c04444;font-weight:600;margin:6px 0}
+#produccion .btn-unificar-confirmar{background:#8c3b4e;color:#fff;border-color:#8c3b4e;font-weight:600}
+@media(max-width:700px){#alta>*{width:100%}#produccion .filtros input{flex-basis:100%}.columna{min-height:32vh}.unip-grid{grid-template-columns:1fr}}

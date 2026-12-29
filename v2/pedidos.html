@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pedidos y producción · Dulce Control 2.0</title>
-<link rel="stylesheet" href="pedidos.css?v=papelera1">
+<link rel="stylesheet" href="pedidos.css?v=multi1">
 <script defer src="../config.js"></script>
 <script defer src="../supabase.js"></script>
-<script defer src="pedidos.js?v=papelera1"></script>
+<script defer src="pedidos.js?v=multi1"></script>
 <script defer src="interfaz.js?v=mod2"></script>
 <script defer src="acceso.js"></script>
 <link rel="stylesheet" href="interfaz.css?v=fecha1"></head>
@@ -21,7 +21,7 @@
 <label>Duración estimada<select id="duracion-inicial"></select></label>
 <button id="incorporar" disabled>+ Agregar pedido</button></form>
 <div class="filtros"><input type="search" id="buscar-pedido" placeholder="Buscar cliente, pedido o código" aria-label="Buscar pedidos">
-<select id="filtrar" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><span id="carga-total" class="carga-total"></span><button id="actualizar">Actualizar</button></div>
+<select id="filtrar" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><span id="carga-total" class="carga-total"></span><button type="button" id="abrir-unificar" class="btn-unificar-ped">Unificar pedidos</button><button id="actualizar">Actualizar</button></div>
 <p id="mensaje" role="status"></p><p id="vacio" hidden></p>
 <div id="tablero" tabindex="0" role="region" aria-label="Tablero de producción"></div><div id="tabla" hidden></div>
 <p>El estado organiza el trabajo del taller. Tocá el saldo para registrar cobros. Al eliminar un pedido, pasa a la papelera por 48 horas y desaparece del Calendario, Resumen e Inicio.</p>
@@ -45,6 +45,38 @@
 <div class="elim-pie">
 <button type="button" id="elim-cancelar">Cancelar</button>
 <button class="eliminar-confirmar" id="elim-confirmar">Confirmar eliminación</button>
+</div>
+</form>
+</dialog>
+<dialog id="modal-unificar-pedidos" class="modal-eliminar modal-unificar-ped" aria-labelledby="unip-titulo">
+<h2 id="unip-titulo">Unificar pedidos del mismo cliente</h2>
+<p class="unip-desc">Combiná 2 o más pedidos aprobados del mismo cliente en un solo pedido para llevar un único control de cobros y producción.</p>
+<form id="form-unificar-pedidos">
+<label class="unip-campo">Cliente con varios pedidos
+<select id="unip-cliente"></select></label>
+<div id="unip-lista" class="unip-lista" role="group" aria-label="Pedidos a unificar"></div>
+<p id="unip-cobros" class="unip-cobros" hidden></p>
+<div id="unip-campos" class="unip-campos" hidden>
+<label class="unip-campo">Nombre del pedido unificado
+<input id="unip-pedido" required maxlength="200" placeholder="Ej. Torta chica + Torta Oreo"></label>
+<div class="unip-grid">
+<label class="unip-campo">Fecha de entrega
+<input id="unip-fecha" type="date" required></label>
+<label class="unip-campo">Precio final (ARS)
+<input id="unip-precio" type="number" min="0" step=".01" required>
+<small id="unip-precio-nota"></small></label>
+</div>
+<div class="unip-grid">
+<label class="unip-campo">Etapa inicial
+<select id="unip-etapa"></select></label>
+<label class="unip-campo">Duración estimada
+<select id="unip-duracion"></select></label>
+</div>
+</div>
+<p id="unip-error" role="status"></p>
+<div class="elim-pie">
+<button type="button" id="unip-cancelar">Cancelar</button>
+<button type="submit" id="unip-confirmar" class="btn-unificar-confirmar" disabled>Unificar en un solo pedido</button>
 </div>
 </form>
 </dialog>
