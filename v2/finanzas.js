@@ -1,6 +1,6 @@
 document.addEventListener('dulce:sesion',async({detail:db})=>{
- const [{CATEGORIAS_GASTO,MEDIOS_PAGO,mesActualAR,resumenCajaMes,serieCaja6Meses,validarGasto,generarCsvCaja,hoyAR,fechaAR,pesos},{movimientos}]=await Promise.all([
-  import('./caja.js'),import('./cobros.js')
+ const [{CATEGORIAS_GASTO,MEDIOS_PAGO,mesActualAR,resumenCajaMes,serieCaja6Meses,validarGasto,generarCsvCaja,hoyAR,fechaAR,pesos},{movimientos},{abrirVentaRapida}]=await Promise.all([
+  import('./caja.js'),import('./cobros.js'),import('./venta-rapida.js')
  ]);
 
  const $=id=>document.getElementById(id);
@@ -117,6 +117,14 @@ document.addEventListener('dulce:sesion',async({detail:db})=>{
  }
 
  $('mes').onchange=$('buscar').oninput=$('filtro-cat').onchange=render;
+ if($('btn-venta-rapida')){
+  $('btn-venta-rapida').onclick=()=>abrirVentaRapida(db,{
+   onSaved:async res=>{
+    await cargar();
+    msg.textContent='⚡ Venta rápida cobrada y sumada a tu caja ('+pesos(Math.round((Number(res.total)||0)*100))+' · '+res.medio+').';
+   }
+  });
+ }
  $('nuevo-gasto').onclick=()=>{
   opId=crypto.randomUUID();
   $('form-gasto').reset();

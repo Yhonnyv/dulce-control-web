@@ -687,6 +687,33 @@ document.addEventListener("dulce:sesion", async ({detail: db}) => {
             if(typeof $("#propuesta").before==="function") $("#propuesta").before(banner); else actions.append(banner);
         }
         if(p.estado==="Aprobado"){
+            if(p.venta_rapida && p.costo_pendiente){
+                const costForm=document.createElement("form");
+                const lblRec=element("label","Costo preparación (ARS) ");
+                const inpRec=document.createElement("input");
+                inpRec.type="number";inpRec.min="0";inpRec.step=".01";inpRec.required=true;inpRec.value=p.recetas||"0";
+                lblRec.append(inpRec);
+                const lblMat=element("label","Packaging / extras (ARS) ");
+                const inpMat=document.createElement("input");
+                inpMat.type="number";inpMat.min="0";inpMat.step=".01";inpMat.value=p.materiales||"0";
+                lblMat.append(inpMat);
+                const btnCost=element("button","Completar costo");
+                costForm.append(lblRec,lblMat,btnCost);
+                costForm.onsubmit=async event=>{
+                    event.preventDefault();
+                    const recVal=Number(String(inpRec.value).replace(",","."));
+                    const matVal=Number(String(inpMat.value||"0").replace(",","."));
+                    if(!Number.isFinite(recVal)||recVal<0||!Number.isFinite(matVal)||matVal<0){
+                        status.textContent="Ingresá costos válidos.";return;
+                    }
+                    btnCost.disabled=true;
+                    try{
+                        check(await db.rpc("completar_costo_venta_rapida_dc",{origen:id,costo_recetas:recVal,costo_materiales:matVal}));
+                        location.reload();
+                    }catch(error){status.textContent=error.message;btnCost.disabled=false;}
+                };
+                actions.append(costForm);
+            }
             const goPed=element("a","Ver en Pedidos"); goPed.href="pedidos.html"; goPed.className="btn btn-sm btn-outline-secondary";
             const goPag=element("a","Registrar cobro"); goPag.href="pagos.html?pedido="+encodeURIComponent(id); goPag.className="btn btn-sm btn-outline-primary";
             actions.append(goPed,goPag);

@@ -6,16 +6,18 @@
 <link rel="stylesheet" href="taller.css">
 <script defer src="../config.js"></script>
 <script defer src="../supabase.js"></script>
-<script defer src="taller.js"></script>
+<script defer src="taller.js?v=vr1"></script>
 <script defer src="interfaz.js?v=mod2"></script>
 <script defer src="acceso.js"></script>
-<link rel="stylesheet" href="interfaz.css?v=fecha1"></head>
+<link rel="stylesheet" href="interfaz.css?v=fecha1">
+<link rel="stylesheet" href="venta-rapida.css?v=vr1"></head>
 <body class="dc">
 <header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
 <div class="dc-layout">
 
 <main id="hoy">
-<div class="row"><div><small id="fecha"></small><h1>Mi taller</h1></div><a class="cta" href="nuevo-presupuesto.html">+ Nuevo presupuesto</a></div>
+<div class="row"><div><small id="fecha"></small><h1>Mi taller</h1></div><div class="vr-acciones-inicio"><button type="button" id="btn-venta-rapida" class="btn-venta-rapida">⚡ Venta rápida</button><a class="cta" href="nuevo-presupuesto.html">+ Nuevo presupuesto</a></div></div>
+<p id="vr-aviso-inicio" role="status"></p>
 <p>Versión de prueba · Los formularios usan la misma cuenta y los mismos datos del piloto.</p>
 <div class="row"><h2>Entregas del mes</h2><input id="mes" type="month" aria-label="Mes de entrega"></div>
 <div class="stats"><article>Aprobadas<b id="cantidad">—</b></article><article>Importe aprobado<b id="total">—</b></article><article>Ganancia estimada<b id="ganancia">—</b></article></div>

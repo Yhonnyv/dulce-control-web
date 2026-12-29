@@ -6,10 +6,11 @@
 <link rel="stylesheet" href="pedidos.css?v=multi1">
 <script defer src="../config.js"></script>
 <script defer src="../supabase.js"></script>
-<script defer src="pedidos.js?v=multi1"></script>
+<script defer src="pedidos.js?v=vr1"></script>
 <script defer src="interfaz.js?v=mod2"></script>
 <script defer src="acceso.js"></script>
-<link rel="stylesheet" href="interfaz.css?v=fecha1"></head>
+<link rel="stylesheet" href="interfaz.css?v=fecha1">
+<link rel="stylesheet" href="venta-rapida.css?v=vr1"></head>
 <body class="dc">
 <header id="dc-head"><button id="toggle" type="button" aria-label="Menú de navegación" aria-controls="dc-rail"></button><span class="pagina"></span><button type="button" id="tema" aria-label="Tema"></button><button type="button" id="salir" aria-label="Cerrar sesión" title="Cerrar sesión"></button></header>
 <main id="produccion" class="contenido">
@@ -21,7 +22,7 @@
 <label>Duración estimada<select id="duracion-inicial"></select></label>
 <button id="incorporar" disabled>+ Agregar pedido</button></form>
 <div class="filtros"><input type="search" id="buscar-pedido" placeholder="Buscar cliente, pedido o código" aria-label="Buscar pedidos">
-<select id="filtrar" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><span id="carga-total" class="carga-total"></span><button type="button" id="abrir-unificar" class="btn-unificar-ped">Unificar pedidos</button><button id="actualizar">Actualizar</button></div>
+<select id="filtrar" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><span id="carga-total" class="carga-total"></span><button type="button" id="btn-venta-rapida" class="btn-venta-rapida">⚡ Venta rápida</button><button type="button" id="abrir-unificar" class="btn-unificar-ped">Unificar pedidos</button><button id="actualizar">Actualizar</button></div>
 <p id="mensaje" role="status"></p><p id="vacio" hidden></p>
 <div id="tablero" tabindex="0" role="region" aria-label="Tablero de producción"></div><div id="tabla" hidden></div>
 <p>El estado organiza el trabajo del taller. Tocá el saldo para registrar cobros. Al eliminar un pedido, pasa a la papelera por 48 horas y desaparece del Calendario, Resumen e Inicio.</p>

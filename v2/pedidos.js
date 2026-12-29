@@ -1,7 +1,7 @@
 ﻿document.addEventListener('dulce:sesion',async({detail:db})=>{
  const $=id=>document.getElementById(id);
  const msg=$('mensaje'),board=$('tablero'),table=$('tabla'),picker=$('aprobados');
- const [{leer},{etapas,duraciones,formatearDuracion,cargaTotalMinutos,tiempoRestantePapelera,obtenerPapelera,estados,separar,guardar,guardarDuracion,eliminarPedido,restaurarPedido,purgarPapelera},{extraerItemsMultiples,agruparUnificablesPorCliente,resumirUnificacion,unificarPresupuestos}]=await Promise.all([import('./resumen.js'),import('./produccion.js'),import('./multiples.js')]);
+ const [{leer},{etapas,duraciones,formatearDuracion,cargaTotalMinutos,tiempoRestantePapelera,obtenerPapelera,estados,separar,guardar,guardarDuracion,eliminarPedido,restaurarPedido,purgarPapelera},{extraerItemsMultiples,agruparUnificablesPorCliente,resumirUnificacion,unificarPresupuestos},{abrirVentaRapida}]=await Promise.all([import('./resumen.js'),import('./produccion.js'),import('./multiples.js'),import('./venta-rapida.js')]);
  const {balance,movimientos,pesos}=await import('./cobros.js');
  let payments=null;
  function paymentLink(parent,p){
@@ -353,6 +353,14 @@
   }
  };
 
+ if($('btn-venta-rapida')){
+  $('btn-venta-rapida').onclick=()=>abrirVentaRapida(db,{
+   onSaved:async res=>{
+    await load();
+    msg.textContent='⚡ Venta rápida guardada en Entregado y cobrada ('+money(Number(res.total)||0)+' · '+res.medio+').';
+   }
+  });
+ }
  $('buscar-pedido').oninput=render;$('filtrar').onchange=render;$('actualizar').onclick=load;
  for(const b of document.querySelectorAll('[data-vista]'))b.onclick=()=>{mode=b.dataset.vista;localStorage.setItem('dc2-vista',mode);render()};
  window.addEventListener('pageshow',e=>{if(e.persisted)load()});
