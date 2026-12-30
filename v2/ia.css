@@ -20,7 +20,7 @@
 .ia-mode-btn span{display:block;font-size:13px;color:var(--muted);line-height:1.4}
 .ia-mode-btn[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card))}
 
-.ia-drop{border:2px dashed var(--line);border-radius:16px;padding:20px;text-align:center;background:var(--bg);cursor:pointer;margin-bottom:14px;transition:.15s}
+.ia-drop{display:block;border:2px dashed var(--line);border-radius:16px;padding:20px;text-align:center;background:var(--bg);cursor:pointer;margin-bottom:14px;transition:.15s}
 .ia-drop:hover{border-color:var(--accent)}
 .ia-drop input{display:none}
 .ia-drop strong{display:block;font-size:15px;margin-bottom:4px}

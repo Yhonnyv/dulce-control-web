@@ -122,7 +122,7 @@
    const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
    canvas.getContext('2d').drawImage(img,0,0,w,h);
-   const dataUrl=canvas.toDataURL('image/jpeg',0.86);
+   const dataUrl=canvas.toDataURL('image/jpeg',0.8);
    return {dataUrl,base64:dataUrl.split(',')[1],mime:'image/jpeg'};
   }finally{URL.revokeObjectURL(url)}
  }
